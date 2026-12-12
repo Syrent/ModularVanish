@@ -43,9 +43,13 @@ import me.purpurcof.modularvanish.paper.utils.ServerUtils
 import org.bukkit.Bukkit
 import org.bukkit.plugin.java.JavaPlugin
 import java.io.File
+import java.util.concurrent.CompletableFuture
 import java.util.logging.Level
 
 class ModularVanishPlugin : JavaPlugin() {
+
+    @Volatile
+    private var initialization: CompletableFuture<Boolean>? = null
 
     override fun onLoad() {
         PaperRuntime.init(this)
@@ -63,9 +67,21 @@ class ModularVanishPlugin : JavaPlugin() {
         }
 
         Settings.reload()
-        ModularVanishAPI.initialize(Settings.get().general.proxyMode)
+        val proxyMode = Settings.get().general.proxyMode
 
-        if (Settings.get().general.proxyMode && StorageConfig.get().method == DatabaseType.SQL && StorageConfig.get().sql.method == SQLConfig.SQLMethod.SQLITE) {
+        // Database, DDL and messaging setup can take seconds or time out entirely when
+        // a remote host is unreachable. Keep it off the enable thread.
+        initialization = ModularVanishAPI.initializeAsync(proxyMode)
+        initialization!!.whenComplete { _, error ->
+            if (error != null) {
+                logger.log(Level.SEVERE, "Failed to initialize ModularVanish", error)
+                PaperRuntime.runSync {
+                    Bukkit.getPluginManager().disablePlugin(this)
+                }
+            }
+        }
+
+        if (proxyMode && StorageConfig.get().method == DatabaseType.SQL && StorageConfig.get().sql.method == SQLConfig.SQLMethod.SQLITE) {
             error("The `proxy-mode` is enabled, but the database method is set to SQLite, which might lead to unexpected results. If you're using a proxy such as Velocity, make sure to use a different database method, such as MySQL or Redis.")
         }
 
@@ -79,7 +95,7 @@ class ModularVanishPlugin : JavaPlugin() {
 
         ModularVanishCommand()
 
-        if (Settings.get().general.proxyMode) {
+        if (proxyMode) {
             launch {
                 delay(10_000)
                 try {
@@ -111,6 +127,12 @@ class ModularVanishPlugin : JavaPlugin() {
     }
 
     override fun onDisable() {
+        // A slow initialization may still be running when the server shuts down.
+        initialization?.let { future ->
+            runCatching { future.join() }.onFailure {
+                logger.log(Level.SEVERE, "ModularVanish initialization did not finish cleanly", it)
+            }
+        }
         runBlocking {
             runCatching {
                 Features.features().forEach { feature -> feature.disable(true) }

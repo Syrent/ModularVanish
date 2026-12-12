@@ -153,6 +153,17 @@ object ModularVanishAPI : LifecycleVanishAPI {
         initialize(true)
     }
 
+    /**
+     * Initializes the API on a background thread and completes once the database,
+     * messaging transport and cache are ready. Platforms call this from their
+     * enable path so a slow or unreachable database cannot stall the server thread.
+     */
+    @JvmStatic
+    fun initializeAsync(enableMessaging: Boolean): CompletableFuture<Boolean> = CompletableFuture.supplyAsync {
+        initialize(enableMessaging)
+        isInitialized()
+    }
+
     override fun initialize(enableMessaging: Boolean) {
         if (initialized) {
             shutdown()

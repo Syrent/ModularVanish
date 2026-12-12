@@ -46,6 +46,7 @@ import me.purpurcof.modularvanish.velocity.utils.HealthUtils
 import org.slf4j.Logger
 import java.io.File
 import java.nio.file.Path
+import java.util.concurrent.CompletableFuture
 
 class ModularVanishPlugin @Inject constructor(
     val suspendingPluginContainer: SuspendingPluginContainer,
@@ -60,6 +61,9 @@ class ModularVanishPlugin @Inject constructor(
     @Inject
     @DataDirectory lateinit var dataDirectory: Path
 
+    @Volatile
+    private var initialization: CompletableFuture<Boolean>? = null
+
     @Subscribe
     fun onProxyInitialize(@Suppress("UNUSED_PARAMETER") event: ProxyInitializeEvent) {
         VelocityRuntime.init(this, PLUGIN_ID, server, logger, dataDirectory)
@@ -73,12 +77,19 @@ class ModularVanishPlugin @Inject constructor(
         CommandApiLifecycle.load(server, this)
         CommandApiLifecycle.enable()
 
-        ModularVanishAPI.initialize()
-
         Settings.reload()
         language
 
         Platform.get().serverId = Settings.get().general.serverId
+
+        // Database, DDL and messaging setup can take seconds or time out entirely when
+        // a remote host is unreachable. Keep it off the proxy thread.
+        initialization = ModularVanishAPI.initializeAsync(true)
+        initialization!!.whenComplete { _, error ->
+            if (error != null) {
+                logger.error("Failed to initialize ModularVanish", error)
+            }
+        }
 
         HealthService.provide(HealthUtils::getHealthReport)
 
@@ -99,12 +110,19 @@ class ModularVanishPlugin @Inject constructor(
         registerListener(VanishManager)
 
         launch {
+            initialization?.let { future -> runCatching { future.join() } }
             StartupPurge.run(server)
         }
     }
 
     @Subscribe
     fun onProxyShutdown(@Suppress("UNUSED_PARAMETER") event: ProxyShutdownEvent) {
+        // A slow initialization may still be running when the proxy shuts down.
+        initialization?.let { future ->
+            runCatching { future.join() }.onFailure {
+                logger.error("ModularVanish initialization did not finish cleanly", it)
+            }
+        }
         runCatching {
             Features.features().forEach { feature -> feature.disable(true) }
             Features.clearFeatures()

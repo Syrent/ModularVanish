@@ -21,6 +21,7 @@ package me.purpurcof.modularvanish.api.storage.sql
 
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.withContext
 import me.purpurcof.modularvanish.api.Platform
 import me.purpurcof.modularvanish.api.User
 import me.purpurcof.modularvanish.api.VanishOptions
@@ -73,7 +74,7 @@ class SQLDatabase(
 
     lateinit var database: ExposedDatabase
 
-    override suspend fun initialize(): Deferred<Boolean> {
+    override suspend fun initialize(): Deferred<Boolean> = withContext(dispatcher) {
         transaction {
             val tableArray = tables.toTypedArray()
 
@@ -89,10 +90,10 @@ class SQLDatabase(
                 .filter { statement -> statement !in createStatements && statement !in alterStatements }
                 .forEach { exec(it) }
         }
-        return CompletableDeferred(true)
+        CompletableDeferred(true)
     }
 
-    override suspend fun connect(): Deferred<Boolean> {
+    override suspend fun connect(): Deferred<Boolean> = withContext(dispatcher) {
         database =
             ExposedDatabase.connect(
                 url =
@@ -113,7 +114,7 @@ class SQLDatabase(
         TransactionManager.defaultDatabase = database
         connected = true
 
-        return CompletableDeferred(connected)
+        CompletableDeferred(connected)
     }
 
     override suspend fun disconnect(): Deferred<Boolean> {

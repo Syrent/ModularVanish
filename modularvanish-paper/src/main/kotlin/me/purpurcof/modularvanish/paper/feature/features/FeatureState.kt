@@ -29,6 +29,7 @@ import me.purpurcof.modularvanish.api.VanishOptions
 import me.purpurcof.modularvanish.api.feature.Configurable
 import me.purpurcof.modularvanish.api.feature.RegisteredFeature
 import me.purpurcof.modularvanish.internal.paper.launch
+import me.purpurcof.modularvanish.internal.paper.onEntity
 import me.purpurcof.modularvanish.paper.api.ModularVanishPaperAPI.Companion.cachedVanishUser
 import me.purpurcof.modularvanish.paper.api.ModularVanishPaperAPI.Companion.getCachedOrCreateVanishUser
 import me.purpurcof.modularvanish.paper.api.event.PaperUserUnVanishEvent
@@ -154,12 +155,12 @@ class FeatureState(
     private fun onVanish(event: PaperUserVanishEvent) {
         if (event.isCancelled) return
         if (!useBukkitInvisibilityApi) return
-        event.user.player()?.isInvisible = true
+        event.user.player()?.let { player -> onEntity(player) { player.isInvisible = true } }
     }
 
     @EventHandler
     private fun onUnVanish(event: PaperUserUnVanishEvent) {
         if (event.isCancelled) return
-        event.user.player()?.isInvisible = false
+        event.user.player()?.let { player -> onEntity(player) { player.isInvisible = false } }
     }
 }

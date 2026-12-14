@@ -23,6 +23,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 import me.purpurcof.modularvanish.api.feature.RegisteredFeature
+import me.purpurcof.modularvanish.internal.paper.onEntity
 import me.purpurcof.modularvanish.paper.api.ModularVanishPaperAPI.Companion.cachedVanishUser
 import me.purpurcof.modularvanish.paper.api.PaperVanishUser.Companion.bukkitAdapt
 import me.purpurcof.modularvanish.paper.feature.ListenedFeature
@@ -53,7 +54,7 @@ class FeatureRideEntity(
             .filter { it.isVanished }
             .mapNotNull { it.bukkitAdapt().player() }
         for (vanishedPassenger in vanishedPassengers) {
-            vanishedPassenger.leaveVehicle()
+            onEntity(vanishedPassenger) { vanishedPassenger.leaveVehicle() }
             vanishedPassenger.sendPrefixComponent(exitMessage)
         }
     }

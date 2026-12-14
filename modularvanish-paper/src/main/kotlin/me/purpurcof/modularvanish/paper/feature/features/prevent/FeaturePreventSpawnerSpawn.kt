@@ -52,8 +52,15 @@ class FeaturePreventSpawnerSpawn : ListenedFeature() {
     @EventHandler
     private fun onPreSpawn(event: PreSpawnerSpawnEvent) {
         if (!isActive()) return
-        val nearPlayers = onlinePlayers
-            .filter { player -> player.gameMode != GameMode.SPECTATOR && player.world == event.spawnerLocation.world && player.location.distance(event.spawnerLocation) <= 256 }
+        val spawnerLocation = event.spawnerLocation
+        val world = spawnerLocation.world ?: return
+        val candidates = onlinePlayers.filter { it.world == world }
+        // On Folia only the region owning a player may read its state. If a
+        // candidate lives in another region we cannot safely inspect it, so
+        // leave the spawn untouched instead of throwing on a foreign thread.
+        if (candidates.any { !PaperRuntime.owns(it) }) return
+        val nearPlayers = candidates
+            .filter { player -> player.gameMode != GameMode.SPECTATOR && player.location.distance(spawnerLocation) <= 256 }
         val allIsVanished = nearPlayers.all { it.cachedVanishUser()?.isVanished == true }
         if (allIsVanished) {
             event.isCancelled = true

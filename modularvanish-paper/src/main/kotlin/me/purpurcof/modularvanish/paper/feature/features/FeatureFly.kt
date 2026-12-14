@@ -26,6 +26,7 @@ import kotlinx.serialization.Transient
 import me.purpurcof.modularvanish.api.Permissions
 import me.purpurcof.modularvanish.api.feature.Configurable
 import me.purpurcof.modularvanish.api.feature.RegisteredFeature
+import me.purpurcof.modularvanish.internal.paper.onEntity
 import me.purpurcof.modularvanish.paper.api.event.PaperUserUnVanishEvent
 import me.purpurcof.modularvanish.paper.api.event.PaperUserVanishEvent
 import me.purpurcof.modularvanish.paper.config.language
@@ -49,8 +50,12 @@ class FeatureFly(
         val user = event.user
         if (!isActive(user)) return
         if (user.hasPermission(Permissions.FLY)) {
-            user.player()?.allowFlight = true
-            user.player()?.isFlying = true
+            user.player()?.let { player ->
+                onEntity(player) {
+                    player.allowFlight = true
+                    player.isFlying = true
+                }
+            }
         }
     }
 
@@ -61,8 +66,12 @@ class FeatureFly(
         if (!isActive(user)) return
         if (!user.hasPermission(Permissions.FLY_KEEP_AFTER_REAPPEAR) && disableOnReappear) {
             user.sendMessageWithPrefix(language.feature.flyDisabled)
-            user.player()?.allowFlight = false
-            user.player()?.isFlying = false
+            user.player()?.let { player ->
+                onEntity(player) {
+                    player.allowFlight = false
+                    player.isFlying = false
+                }
+            }
         }
     }
 }

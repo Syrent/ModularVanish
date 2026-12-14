@@ -25,6 +25,7 @@ import me.purpurcof.modularvanish.api.event.VanishEventBus
 import me.purpurcof.modularvanish.api.event.VanishEventListener
 import me.purpurcof.modularvanish.internal.paper.launch
 import me.purpurcof.modularvanish.internal.paper.server
+import me.purpurcof.modularvanish.internal.paper.withEntity
 import me.purpurcof.modularvanish.paper.api.event.PaperUserUnVanishEvent
 import me.purpurcof.modularvanish.paper.api.event.PaperUserVanishEvent
 
@@ -47,16 +48,26 @@ object PaperVanishEventBridge : VanishEventListener {
     override fun onVanish(event: UserVanishEvent) {
         if (!event.remote) return
         val user = PaperPlatformAdapter.adapt(event.user)
+        val player = user.player()
         launch {
-            server.pluginManager.callEvent(PaperUserVanishEvent(user, event.options))
+            if (player != null) {
+                withEntity(player) { server.pluginManager.callEvent(PaperUserVanishEvent(user, event.options)) }
+            } else {
+                server.pluginManager.callEvent(PaperUserVanishEvent(user, event.options))
+            }
         }
     }
 
     override fun onUnVanish(event: UserUnVanishEvent) {
         if (!event.remote) return
         val user = PaperPlatformAdapter.adapt(event.user)
+        val player = user.player()
         launch {
-            server.pluginManager.callEvent(PaperUserUnVanishEvent(user, event.options))
+            if (player != null) {
+                withEntity(player) { server.pluginManager.callEvent(PaperUserUnVanishEvent(user, event.options)) }
+            } else {
+                server.pluginManager.callEvent(PaperUserUnVanishEvent(user, event.options))
+            }
         }
     }
 }

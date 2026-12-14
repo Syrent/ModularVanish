@@ -50,6 +50,7 @@ import me.purpurcof.modularvanish.internal.paper.plugin
 import me.purpurcof.modularvanish.internal.paper.pluginDirectory
 import me.purpurcof.modularvanish.internal.paper.unregisterListener
 import me.purpurcof.modularvanish.internal.paper.utils.AdventureUtils.component
+import me.purpurcof.modularvanish.internal.paper.withEntity
 import me.purpurcof.modularvanish.paper.VanishManager
 import me.purpurcof.modularvanish.paper.api.ModularVanishPaperAPI.Companion.getOrAddVanishUser
 import me.purpurcof.modularvanish.paper.api.ModularVanishPaperAPI.Companion.getOrCreateVanishUser
@@ -618,10 +619,21 @@ class ModularVanishCommand :
             }
         }
 
-        when (state) {
-            "on" -> user.disappear(options)
-            "off" -> user.appear(options)
-            else -> user.toggleVanish(options)
+        // Folia only allows player state changes on the region that owns the
+        // player. Vanish touches game mode, flight, metadata and visibility, so
+        // run the actual transition there instead of the global region.
+        val transition: suspend () -> Unit = {
+            when (state) {
+                "on" -> user.disappear(options)
+                "off" -> user.appear(options)
+                else -> user.toggleVanish(options)
+            }
+        }
+        val onlineTarget = target as? Player
+        if (onlineTarget != null) {
+            withEntity(onlineTarget) { transition() }
+        } else {
+            transition()
         }
     }
 

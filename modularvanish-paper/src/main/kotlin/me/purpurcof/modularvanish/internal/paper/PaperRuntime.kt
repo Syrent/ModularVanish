@@ -19,6 +19,7 @@
  */
 package me.purpurcof.modularvanish.internal.paper
 
+import com.github.shynixn.mccoroutine.folia.entityDispatcher
 import com.github.shynixn.mccoroutine.folia.launch
 import com.google.common.util.concurrent.ThreadFactoryBuilder
 import kotlinx.coroutines.CoroutineScope
@@ -28,6 +29,8 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.withContext
 import me.purpurcof.modularvanish.internal.paper.coroutine.dispatcher.FoliaDispatcher
 import me.purpurcof.modularvanish.internal.paper.coroutine.dispatcher.PaperDispatcher
+import org.bukkit.Bukkit
+import org.bukkit.entity.Entity
 import org.bukkit.entity.Player
 import org.bukkit.event.HandlerList
 import org.bukkit.event.Listener
@@ -149,6 +152,31 @@ object PaperRuntime {
         }
     }
 
+    /**
+     * True when the calling thread is allowed to mutate [entity]. On Paper every
+     * thread owns the entity; on Folia only the owning region thread does.
+     */
+    @JvmStatic
+    fun owns(entity: Entity): Boolean = !isFolia || Bukkit.isOwnedByCurrentRegion(entity)
+
+    @JvmStatic
+    fun runSync(entity: Entity, runnable: Runnable) {
+        if (isFolia) {
+            entity.scheduler.run(pluginInstance, { runnable.run() }, null)
+        } else {
+            pluginInstance.server.scheduler.runTask(pluginInstance, runnable)
+        }
+    }
+
+    @JvmStatic
+    fun runSync(entity: Entity, runnable: Runnable, delay: Long) {
+        if (isFolia) {
+            entity.scheduler.runDelayed(pluginInstance, { runnable.run() }, null, delay.coerceAtLeast(1))
+        } else {
+            pluginInstance.server.scheduler.runTaskLater(pluginInstance, runnable, delay)
+        }
+    }
+
     @JvmStatic
     fun runAsync(runnable: Runnable) {
         if (isFolia) {
@@ -257,6 +285,37 @@ fun runSync(runnable: Runnable, delay: Long) {
 
 fun runSync(runnable: Runnable, delay: Long, period: Long) {
     PaperRuntime.runSync(runnable, delay, period)
+}
+
+fun runSync(entity: Entity, runnable: Runnable) {
+    PaperRuntime.runSync(entity, runnable)
+}
+
+fun runSync(entity: Entity, runnable: Runnable, delay: Long) {
+    PaperRuntime.runSync(entity, runnable, delay)
+}
+
+/**
+ * Runs [block] on the region that owns [entity], or immediately when the current
+ * thread already owns it (always true on Paper).
+ */
+fun onEntity(entity: Entity, block: () -> Unit) {
+    if (PaperRuntime.owns(entity)) {
+        block()
+    } else {
+        runSync(entity, Runnable(block))
+    }
+}
+
+/**
+ * Suspending variant of [onEntity]: switches to the region that owns [entity]
+ * and switches back to the caller's context afterwards. On Paper this is the
+ * regular server thread.
+ */
+suspend fun <T> withEntity(entity: Entity, block: suspend CoroutineScope.() -> T): T = if (PaperRuntime.isFolia) {
+    withContext(plugin.entityDispatcher(entity), block)
+} else {
+    withContext(dispatcher(), block)
 }
 
 fun runAsync(runnable: Runnable) {

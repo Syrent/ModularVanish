@@ -32,6 +32,7 @@ import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 import me.purpurcof.modularvanish.api.feature.RegisteredFeature
 import me.purpurcof.modularvanish.internal.core.configuration.Config
+import me.purpurcof.modularvanish.internal.paper.onEntity
 import me.purpurcof.modularvanish.internal.paper.utils.PotionEffectNames
 import me.purpurcof.modularvanish.internal.paper.utils.ServerVersion
 import me.purpurcof.modularvanish.internal.paper.warn
@@ -100,12 +101,14 @@ data class FeatureEffect(
         val user = event.user
         if (!isActive(user)) return
         val player = user.player() ?: return
-        for (effect in effects) {
-            val potionEffect = effect.toPotionEffect() ?: continue
-            if (effect.usePacket) {
-                player.sendPotionEffectChange(player, potionEffect)
-            } else {
-                player.addPotionEffect(potionEffect)
+        onEntity(player) {
+            for (effect in effects) {
+                val potionEffect = effect.toPotionEffect() ?: continue
+                if (effect.usePacket) {
+                    player.sendPotionEffectChange(player, potionEffect)
+                } else {
+                    player.addPotionEffect(potionEffect)
+                }
             }
         }
     }
@@ -116,13 +119,15 @@ data class FeatureEffect(
         val user = event.user
         if (!isActive(user)) return
         val player = user.player() ?: return
-        for (effect in effects.filter { !it.keepAfterAppear }) {
-            val type = effect.toPotionEffect()?.type ?: continue
-            if (effect.usePacket) {
-                player.sendPotionEffectChangeRemove(player, type)
-            } else {
-                if (player.activePotionEffects.any { it.type == type && it.amplifier == effect.amplifier && it.isAmbient == effect.ambient && it.hasParticles() == effect.particles }) {
-                    player.removePotionEffect(type)
+        onEntity(player) {
+            for (effect in effects.filter { !it.keepAfterAppear }) {
+                val type = effect.toPotionEffect()?.type ?: continue
+                if (effect.usePacket) {
+                    player.sendPotionEffectChangeRemove(player, type)
+                } else {
+                    if (player.activePotionEffects.any { it.type == type && it.amplifier == effect.amplifier && it.isAmbient == effect.ambient && it.hasParticles() == effect.particles }) {
+                        player.removePotionEffect(type)
+                    }
                 }
             }
         }

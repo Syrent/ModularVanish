@@ -72,15 +72,14 @@ class FeatureLevel(
         if (!isActive(user)) return
         runSync({
             if (!user.isVanished) return@runSync
+            val player = user.player() ?: return@runSync
             for (onlinePlayer in onlinePlayers.filter { it.uniqueId != user.uniqueId }) {
                 val viewer = onlinePlayer.getCachedOrCreateVanishUser()
                 if (!viewer.canSee(user)) {
-                    user.player()?.let { player ->
-                        hidePlayer(onlinePlayer, player)
-                    }
+                    onEntity(onlinePlayer) { hidePlayer(onlinePlayer, player) }
                 } else {
                     if (seeAsSpectator) {
-                        user.player()?.let { player -> PaperPackets.sendGameModeUpdate(onlinePlayer, player, GameMode.SPECTATOR) }
+                        PaperPackets.sendGameModeUpdate(onlinePlayer, player, GameMode.SPECTATOR)
                     }
                 }
             }
@@ -93,10 +92,14 @@ class FeatureLevel(
         if (!isActive(user) || !seeAsSpectator) return
         runSync({
             if (user.isVanished) return@runSync
-            for (onlinePlayer in onlinePlayers.filter { it.uniqueId != user.uniqueId }) {
-                val viewer = onlinePlayer.getCachedOrCreateVanishUser()
-                if (viewer.canSee(user)) {
-                    user.player()?.let { player -> PaperPackets.sendGameModeUpdate(onlinePlayer, player, player.gameMode) }
+            val player = user.player() ?: return@runSync
+            onEntity(player) {
+                val mode = player.gameMode
+                for (onlinePlayer in onlinePlayers.filter { it.uniqueId != user.uniqueId }) {
+                    val viewer = onlinePlayer.getCachedOrCreateVanishUser()
+                    if (viewer.canSee(user)) {
+                        PaperPackets.sendGameModeUpdate(onlinePlayer, player, mode)
+                    }
                 }
             }
         }, 1)
@@ -116,7 +119,7 @@ class FeatureLevel(
                     PaperPackets.sendGameModeUpdate(onlinePlayer, player, GameMode.SPECTATOR)
                 }, 5)
             } else {
-                hidePlayer(onlinePlayer, player)
+                onEntity(onlinePlayer) { hidePlayer(onlinePlayer, player) }
             }
         }
     }
@@ -146,10 +149,12 @@ class FeatureLevel(
         runSync({
             if (!player.isOnline) return@runSync
             val viewer = player.getCachedOrCreateVanishUser()
-            for (user in VanishAPI.get().getCacheService().getVanishUsers().getVanished().filter { it.bukkitAdapt().player() != null && it.uniqueId != player.uniqueId }) {
-                val vanishedPlayer = user.bukkitAdapt().player() ?: continue
-                if (!viewer.canSee(user)) {
-                    hidePlayer(player, vanishedPlayer)
+            onEntity(player) {
+                for (user in VanishAPI.get().getCacheService().getVanishUsers().getVanished().filter { it.bukkitAdapt().player() != null && it.uniqueId != player.uniqueId }) {
+                    val vanishedPlayer = user.bukkitAdapt().player() ?: continue
+                    if (!viewer.canSee(user)) {
+                        hidePlayer(player, vanishedPlayer)
+                    }
                 }
             }
         }, 1)

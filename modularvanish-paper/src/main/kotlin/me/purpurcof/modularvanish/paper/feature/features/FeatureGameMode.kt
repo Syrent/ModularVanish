@@ -25,6 +25,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 import me.purpurcof.modularvanish.api.feature.RegisteredFeature
 import me.purpurcof.modularvanish.internal.paper.PaperRuntime.runSync
+import me.purpurcof.modularvanish.internal.paper.onEntity
 import me.purpurcof.modularvanish.paper.api.ModularVanishPaperAPI.Companion.cachedVanishUser
 import me.purpurcof.modularvanish.paper.api.event.PaperUserUnVanishEvent
 import me.purpurcof.modularvanish.paper.api.event.PaperUserVanishEvent
@@ -78,7 +79,7 @@ class FeatureGameMode(
                 sneakMap[player] = player.gameMode
             }
             sneakList.add(player)
-            runSync({
+            runSync(player, {
                 sneakList.remove(player)
             }, timeWindowTicks)
         }
@@ -97,13 +98,15 @@ class FeatureGameMode(
         if (event.isCancelled) return
         val user = event.user
         val player = user.player() ?: return
-        sneakMap.remove(player)
-        if (player.gameMode == GameMode.SPECTATOR) return
-        val allowFlight = player.allowFlight
-        val isFlying = player.isFlying
-        sneakMap[player] = player.gameMode
-        player.allowFlight = allowFlight
-        player.isFlying = isFlying
+        onEntity(player) {
+            sneakMap.remove(player)
+            if (player.gameMode == GameMode.SPECTATOR) return@onEntity
+            val allowFlight = player.allowFlight
+            val isFlying = player.isFlying
+            sneakMap[player] = player.gameMode
+            player.allowFlight = allowFlight
+            player.isFlying = isFlying
+        }
     }
 
     @EventHandler
@@ -111,15 +114,17 @@ class FeatureGameMode(
         if (event.isCancelled) return
         val user = event.user
         val player = user.player() ?: return
-        val previousMode = sneakMap.remove(player) ?: return
-        // Only undo the spectator mode this feature applied; a gamemode change
-        // made by the player while vanished must be kept.
-        if (player.gameMode != GameMode.SPECTATOR) return
-        val allowFlight = player.allowFlight
-        val isFlying = player.isFlying
-        player.gameMode = previousMode
-        player.allowFlight = allowFlight
-        player.isFlying = isFlying
+        onEntity(player) {
+            val previousMode = sneakMap.remove(player) ?: return@onEntity
+            // Only undo the spectator mode this feature applied; a gamemode change
+            // made by the player while vanished must be kept.
+            if (player.gameMode != GameMode.SPECTATOR) return@onEntity
+            val allowFlight = player.allowFlight
+            val isFlying = player.isFlying
+            player.gameMode = previousMode
+            player.allowFlight = allowFlight
+            player.isFlying = isFlying
+        }
     }
 
     @EventHandler

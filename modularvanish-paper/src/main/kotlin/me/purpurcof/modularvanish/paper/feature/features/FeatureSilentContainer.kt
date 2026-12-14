@@ -101,7 +101,7 @@ class FeatureSilentContainer : ListenedFeature() {
         player.velocity = Vector(0.0, 0.0, 0.0)
         player.gameMode = GameMode.SPECTATOR
 
-        runSync({
+        runSync(player, {
             containerPlayersData[player.uniqueId]?.apply(player)
             containerPlayersData.remove(player.uniqueId)
         }, 1)
@@ -146,7 +146,7 @@ class FeatureSilentContainer : ListenedFeature() {
         player.velocity = Vector(0.0, 0.0, 0.0)
         player.gameMode = GameMode.SPECTATOR
 
-        runSync({
+        runSync(player, {
             containerPlayersData[player.uniqueId]?.apply(player)
             containerPlayersData.remove(player.uniqueId)
         }, 1)

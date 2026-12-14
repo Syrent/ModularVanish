@@ -59,7 +59,6 @@ class WebSocketMessagingService(
         dispatcher = dispatcher,
         autoHostOnPort = config.autoHostOnPort,
         hostWhenAutoHosting = config.hostWhenAutoHosting,
-        secret = MessageConfig.get().signingSecret.takeIf { it.isNotEmpty() },
     )
 
     override val syncUserPublisher = SyncUserPublisher().apply { this.register() }

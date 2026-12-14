@@ -81,7 +81,6 @@ open class WebSocketPublisher<P : Any, R : Any>(
             val uri: URI,
             val autoHostOnPort: Boolean,
             val hostWhenAutoHosting: String,
-            val secret: String?,
         )
 
         private data class ServerLease(
@@ -158,7 +157,6 @@ open class WebSocketPublisher<P : Any, R : Any>(
             uri = connectionMeta.uri,
             autoHostOnPort = connectionMeta.autoHostOnPort,
             hostWhenAutoHosting = connectionMeta.hostWhenAutoHosting,
-            secret = connectionMeta.secret,
         )
 
         return ENDPOINT_REGISTRY.compute(key) { _, existing ->
@@ -241,7 +239,7 @@ open class WebSocketPublisher<P : Any, R : Any>(
 
     private fun buildClient(endpoint: SharedEndpoint, uri: URI): WebSocketClient {
         val signal = CompletableDeferred<Unit>().also { endpoint.openSignal = it }
-        val headers = authHeaders(endpoint.key.secret)
+        val headers = authHeaders(MessageSigner.secret)
         return object : WebSocketClient(uri, newDraft(), headers, 0) {
             override fun onOpen(handshakedata: ServerHandshake?) {
                 if (!signal.isCompleted) signal.complete(Unit)
@@ -313,8 +311,10 @@ open class WebSocketPublisher<P : Any, R : Any>(
                     draft: Draft,
                     request: ClientHandshake,
                 ): ServerHandshakeBuilder {
-                    val secret = endpoint.key.secret
-                    if (!secret.isNullOrEmpty() && !MessageSigner.matches("Bearer $secret", request.getFieldValue("Authorization"))) {
+                    // The signing secret is the single source of truth: it is applied to
+                    // both outbound signatures and this handshake check.
+                    val secret = MessageSigner.secret
+                    if (secret.isNotEmpty() && !MessageSigner.matches("Bearer $secret", request.getFieldValue("Authorization"))) {
                         throw InvalidHandshakeException("Unauthorized")
                     }
                     return super.onWebsocketHandshakeReceivedAsServer(conn, draft, request)
@@ -455,7 +455,7 @@ open class WebSocketPublisher<P : Any, R : Any>(
                     // and switch back as soon as it is reachable again.
                     if (endpoint.usingFallback && now >= endpoint.nextFallbackRetryAt) {
                         endpoint.nextFallbackRetryAt = now + RETRY_COOLDOWN_MS
-                        if (canConnect(targetUri, endpoint.key.secret) && connectWithRetry(endpoint, targetUri, maxAttempts = 2)) {
+                        if (canConnect(targetUri, MessageSigner.secret) && connectWithRetry(endpoint, targetUri, maxAttempts = 2)) {
                             endpoint.usingFallback = false
                             endpoint.nextFallbackRetryAt = 0
                             releaseServerLease(endpoint)
@@ -478,7 +478,7 @@ open class WebSocketPublisher<P : Any, R : Any>(
             }
 
             val requestedHost = endpoint.key.hostWhenAutoHosting
-            val insecureBind = endpoint.key.secret.isNullOrEmpty() && !isLoopback(requestedHost)
+            val insecureBind = MessageSigner.secret.isEmpty() && !isLoopback(requestedHost)
             val bindHost = if (insecureBind) "127.0.0.1" else requestedHost
 
             if (!endpoint.autoHostAnnounced) {

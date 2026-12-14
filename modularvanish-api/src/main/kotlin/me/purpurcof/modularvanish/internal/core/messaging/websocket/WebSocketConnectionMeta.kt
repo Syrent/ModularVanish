@@ -28,6 +28,5 @@ data class WebSocketConnectionMeta(
     val dispatcher: CoroutineDispatcher,
     val autoHostOnPort: Boolean = true,
     val hostWhenAutoHosting: String = "127.0.0.1",
-    val secret: String? = null,
     override val timeoutMillis: Long = 5000L,
 ) : ConnectionMeta

@@ -30,6 +30,7 @@ import me.purpurcof.modularvanish.api.feature.Configurable
 import me.purpurcof.modularvanish.api.feature.RegisteredFeature
 import me.purpurcof.modularvanish.internal.paper.launch
 import me.purpurcof.modularvanish.internal.paper.onEntity
+import me.purpurcof.modularvanish.internal.paper.onlinePlayers
 import me.purpurcof.modularvanish.paper.api.ModularVanishPaperAPI.Companion.cachedVanishUser
 import me.purpurcof.modularvanish.paper.api.ModularVanishPaperAPI.Companion.getCachedOrCreateVanishUser
 import me.purpurcof.modularvanish.paper.api.event.PaperUserUnVanishEvent
@@ -41,6 +42,8 @@ import org.bukkit.event.EventHandler
 import org.bukkit.event.EventPriority
 import org.bukkit.event.player.PlayerJoinEvent
 import org.bukkit.event.player.PlayerQuitEvent
+import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 
 @RegisteredFeature
 @Serializable
@@ -73,6 +76,10 @@ class FeatureState(
     override var enabled: Boolean = true
 
     @Transient override val critical: Boolean = true
+
+    /** Players made invisible by this feature; other plugins' invisibility is left alone. */
+    @Transient
+    private val grantedInvisibility = ConcurrentHashMap.newKeySet<UUID>()
 
     @EventHandler(priority = EventPriority.LOWEST)
     private fun onJoin(event: PlayerJoinEvent) {
@@ -131,6 +138,7 @@ class FeatureState(
     @EventHandler(priority = EventPriority.LOWEST)
     private fun updateUserOnQuit(event: PlayerQuitEvent) {
         val player = event.player
+        grantedInvisibility.remove(player.uniqueId)
         val user = player.cachedVanishUser() ?: return
 
         if (user.isVanished) {
@@ -155,12 +163,31 @@ class FeatureState(
     private fun onVanish(event: PaperUserVanishEvent) {
         if (event.isCancelled) return
         if (!useBukkitInvisibilityApi) return
-        event.user.player()?.let { player -> onEntity(player) { player.isInvisible = true } }
+        if (!isActive(event.user)) return
+        event.user.player()?.let { player ->
+            onEntity(player) {
+                if (!player.isInvisible) grantedInvisibility.add(player.uniqueId)
+                player.isInvisible = true
+            }
+        }
     }
 
     @EventHandler
     private fun onUnVanish(event: PaperUserUnVanishEvent) {
         if (event.isCancelled) return
-        event.user.player()?.let { player -> onEntity(player) { player.isInvisible = false } }
+        event.user.player()?.let { player ->
+            onEntity(player) {
+                if (grantedInvisibility.remove(player.uniqueId)) player.isInvisible = false
+            }
+        }
+    }
+
+    override fun disable(reload: Boolean) {
+        for (player in onlinePlayers) {
+            if (!grantedInvisibility.remove(player.uniqueId)) continue
+            onEntity(player) { player.isInvisible = false }
+        }
+        grantedInvisibility.clear()
+        super.disable(reload)
     }
 }

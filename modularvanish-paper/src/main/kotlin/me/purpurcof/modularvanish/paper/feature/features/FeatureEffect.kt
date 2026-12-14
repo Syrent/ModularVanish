@@ -33,12 +33,14 @@ import kotlinx.serialization.encoding.Encoder
 import me.purpurcof.modularvanish.api.feature.RegisteredFeature
 import me.purpurcof.modularvanish.internal.core.configuration.Config
 import me.purpurcof.modularvanish.internal.paper.onEntity
+import me.purpurcof.modularvanish.internal.paper.onlinePlayers
 import me.purpurcof.modularvanish.internal.paper.utils.PotionEffectNames
 import me.purpurcof.modularvanish.internal.paper.utils.ServerVersion
 import me.purpurcof.modularvanish.internal.paper.warn
 import me.purpurcof.modularvanish.paper.api.event.PaperUserUnVanishEvent
 import me.purpurcof.modularvanish.paper.api.event.PaperUserVanishEvent
 import me.purpurcof.modularvanish.paper.feature.ListenedFeature
+import org.bukkit.entity.Player
 import org.bukkit.event.EventHandler
 import org.bukkit.potion.PotionEffect
 import org.bukkit.potion.PotionEffectType
@@ -116,18 +118,27 @@ data class FeatureEffect(
     @EventHandler
     private fun onUnVanish(event: PaperUserUnVanishEvent) {
         if (event.isCancelled) return
-        val user = event.user
-        if (!isActive(user)) return
-        val player = user.player() ?: return
-        onEntity(player) {
-            for (effect in effects.filter { !it.keepAfterAppear }) {
-                val type = effect.toPotionEffect()?.type ?: continue
-                if (effect.usePacket) {
-                    player.sendPotionEffectChangeRemove(player, type)
-                } else {
-                    if (player.activePotionEffects.any { it.type == type && it.amplifier == effect.amplifier && it.isAmbient == effect.ambient && it.hasParticles() == effect.particles }) {
-                        player.removePotionEffect(type)
-                    }
+        val player = event.user.player() ?: return
+        // Effects must be removed even if the feature was disabled per user while
+        // the player was vanished, otherwise they stay forever.
+        onEntity(player) { removeEffects(player) }
+    }
+
+    override fun disable(reload: Boolean) {
+        for (player in onlinePlayers) {
+            onEntity(player) { removeEffects(player) }
+        }
+        super.disable(reload)
+    }
+
+    private fun removeEffects(player: Player) {
+        for (effect in effects.filter { !it.keepAfterAppear }) {
+            val type = effect.toPotionEffect()?.type ?: continue
+            if (effect.usePacket) {
+                player.sendPotionEffectChangeRemove(player, type)
+            } else {
+                if (player.activePotionEffects.any { it.type == type && it.amplifier == effect.amplifier && it.isAmbient == effect.ambient && it.hasParticles() == effect.particles }) {
+                    player.removePotionEffect(type)
                 }
             }
         }

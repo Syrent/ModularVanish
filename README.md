@@ -8,6 +8,10 @@
 
 Welcome to the introduction for **ModularVanish**, a fork of [SayanVanish](https://github.com/Syrent/SayanVanish), a versatile vanish system that allows you to disappear and reappear on your server network at will, along with many other features.
 
+### Community
+
+Join our [Discord server](https://discord.gg/8MXNqhvvM4) for support, updates and discussions.
+
 ### Supported Platforms
 
 ModularVanish is compatible with the following platforms:

@@ -24,40 +24,60 @@ import java.io.File
 import java.io.FileOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import java.util.concurrent.CompletableFuture
 
 object DownloadUtils {
 
-    fun download(url: String, destination: File): CompletableFuture<Boolean> {
-        val future = CompletableFuture<Boolean>()
-
-        val url = URL(url)
-        val connection = url.openConnection() as HttpURLConnection
+    /**
+     * Downloads [url] into [destination] on a worker thread.
+     *
+     * The file is written to a sibling temp file and moved into place only after a
+     * complete transfer, so a failed download never truncates a working jar. I/O
+     * errors surface through the returned future instead of the calling thread.
+     */
+    fun download(url: String, destination: File): CompletableFuture<Boolean> = CompletableFuture.supplyAsync {
+        val connection = URL(url).openConnection() as HttpURLConnection
         connection.requestMethod = "GET"
-        connection.connectTimeout = 5000
-        connection.readTimeout = 5000
+        connection.connectTimeout = CONNECT_TIMEOUT_MILLIS
+        connection.readTimeout = READ_TIMEOUT_MILLIS
 
-        if (connection.responseCode == HttpURLConnection.HTTP_OK) {
-            val inputStream = BufferedInputStream(connection.inputStream)
-            val outputStream = FileOutputStream(destination)
-
-            val buffer = ByteArray(1024)
-            var bytesRead = inputStream.read(buffer)
-
-            while (bytesRead != -1) {
-                outputStream.write(buffer, 0, bytesRead)
-                bytesRead = inputStream.read(buffer)
+        try {
+            if (connection.responseCode != HttpURLConnection.HTTP_OK) {
+                return@supplyAsync false
             }
 
-            outputStream.close()
-            inputStream.close()
+            destination.parentFile?.mkdirs()
+            val tempFile = File(destination.parentFile ?: File("."), "${destination.name}.download")
+            try {
+                BufferedInputStream(connection.inputStream).use { input ->
+                    FileOutputStream(tempFile).use { output -> input.copyTo(output) }
+                }
+                moveIntoPlace(tempFile, destination)
+            } finally {
+                tempFile.delete()
+            }
 
-            future.complete(true)
-        } else {
-            future.complete(false)
+            true
+        } finally {
+            connection.disconnect()
         }
-        connection.disconnect()
-
-        return future
     }
+
+    private fun moveIntoPlace(source: File, destination: File) {
+        runCatching {
+            Files.move(
+                source.toPath(),
+                destination.toPath(),
+                StandardCopyOption.REPLACE_EXISTING,
+                StandardCopyOption.ATOMIC_MOVE,
+            )
+        }.onFailure {
+            Files.move(source.toPath(), destination.toPath(), StandardCopyOption.REPLACE_EXISTING)
+        }
+    }
+
+    private const val CONNECT_TIMEOUT_MILLIS = 5000
+    private const val READ_TIMEOUT_MILLIS = 5000
 }

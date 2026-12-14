@@ -28,6 +28,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.encodeToString
 import me.purpurcof.modularvanish.api.ModularVanishAPI
 import me.purpurcof.modularvanish.api.Permissions
+import me.purpurcof.modularvanish.api.Platform
 import me.purpurcof.modularvanish.api.VanishAPI
 import me.purpurcof.modularvanish.api.VanishOptions
 import me.purpurcof.modularvanish.api.feature.Feature
@@ -321,6 +322,9 @@ class ModularVanishCommand :
             Features.resetAllUserFeatureStates()
             val previousStorage = Config.yaml.encodeToString(StorageConfig.get())
             Settings.reload()
+            // The Paper platform captures server-id in its constructor, so a reload
+            // would otherwise keep writing records for the old server.
+            Platform.get().serverId = Settings.get().general.serverId
             StorageConfig.reload()
             if (previousStorage != Config.yaml.encodeToString(StorageConfig.get())) {
                 plugin.logger.warning("storage.yml has changed; restart the server for storage changes to take effect.")

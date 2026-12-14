@@ -32,16 +32,24 @@ class TransactionDatabase : Database {
 
     override var connected = false
 
-    override val dispatcher =
-        AsyncDispatcher(
-            "${Platform.get().pluginName.lowercase()}-transaction-thread",
-            StorageConfig.get().transactionThreadCount,
-        )
+    override var dispatcher: AsyncDispatcher = newDispatcher()
+        private set
+
+    private fun newDispatcher() = AsyncDispatcher(
+        "${Platform.get().pluginName.lowercase()}-transaction-thread",
+        StorageConfig.get().transactionThreadCount,
+    )
 
     val databaseTypes = mutableMapOf<DatabaseType, Database>()
     var databaseConnected: Boolean = true
 
     override suspend fun initialize(): Deferred<Boolean> {
+        // shutdown() closes the dispatcher, but reinitialize() must be able to
+        // start over with working threads.
+        if (dispatcher.isClosed) {
+            dispatcher = newDispatcher()
+        }
+
         val transactionMethods = StorageConfig.get().transactionTypes.map { it.type }.distinct()
         for (method in transactionMethods) {
             when (method) {

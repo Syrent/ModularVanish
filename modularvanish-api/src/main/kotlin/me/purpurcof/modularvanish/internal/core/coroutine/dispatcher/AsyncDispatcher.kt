@@ -62,6 +62,9 @@ class AsyncDispatcher(
         }
     }
 
+    val isClosed: Boolean
+        get() = threadPool.isShutdown
+
     private companion object {
         private const val SHUTDOWN_TIMEOUT_SECONDS = 5L
     }

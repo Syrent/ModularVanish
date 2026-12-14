@@ -1,4 +1,5 @@
 import net.minecrell.pluginyml.bukkit.BukkitPluginDescription
+import net.minecrell.pluginyml.paper.PaperPluginDescription
 import xyz.jpenilla.runpaper.task.RunServer
 
 plugins {
@@ -149,26 +150,36 @@ paper {
     }
 
     serverDependencies {
+        // Optional hooks are registered during our enable(), so the dependency
+        // must be enabled first. Without an explicit order Paper loads plugins
+        // alphabetically, which left TAB and other hooks unregistered.
         register("Essentials") {
             required = false
+            load = PaperPluginDescription.RelativeLoadOrder.BEFORE
         }
         register("squaremap") {
             required = false
+            load = PaperPluginDescription.RelativeLoadOrder.BEFORE
         }
         register("LuckPerms") {
             required = false
+            load = PaperPluginDescription.RelativeLoadOrder.BEFORE
         }
         register("PlaceholderAPI") {
             required = false
+            load = PaperPluginDescription.RelativeLoadOrder.BEFORE
         }
         register("MiniPlaceholders") {
             required = false
+            load = PaperPluginDescription.RelativeLoadOrder.BEFORE
         }
         register("Citizens") {
             required = false
+            load = PaperPluginDescription.RelativeLoadOrder.BEFORE
         }
         register("TAB") {
             required = false
+            load = PaperPluginDescription.RelativeLoadOrder.BEFORE
         }
     }
 }

@@ -171,11 +171,3 @@ paper {
         }
     }
 }
-
-modrinth {
-    loaders.set(listOf(
-        "paper",
-        "purpur",
-        "folia"
-    ))
-}

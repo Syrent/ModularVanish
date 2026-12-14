@@ -1,7 +1,6 @@
 import com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar
 import com.diffplug.gradle.spotless.SpotlessExtension
 import net.kyori.indra.licenser.spotless.IndraSpotlessLicenserExtension
-import java.io.ByteArrayOutputStream
 
 plugins {
     java
@@ -9,51 +8,15 @@ plugins {
     kotlin("jvm") version "2.5.0"
     kotlin("plugin.serialization") version "2.5.0"
     id("com.gradleup.shadow") version "9.6.1"
-    id("io.papermc.hangar-publish-plugin") version "0.1.4"
-    id("com.modrinth.minotaur") version "2.10.0"
     id("net.kyori.indra.licenser.spotless") version "4.1.0" apply false
 }
 
 val slug = findProperty("slug") as String
 description = findProperty("description") as String
 
-fun executeGitCommand(vararg command: String): String {
-    val processBuilder = ProcessBuilder("git", *command)
-    val process = processBuilder.start()
-    val byteOut = ByteArrayOutputStream()
-    process.inputStream.copyTo(byteOut)
-    process.waitFor()
-    return byteOut.toString(Charsets.UTF_8).trim()
-}
-
-fun changelogSinceLastTag(): String {
-    val range = runCatching {
-        val tag = executeGitCommand("describe", "--tags", "--abbrev=0", "HEAD^")
-        if (tag.isBlank()) "HEAD" else "$tag..HEAD"
-    }.getOrDefault("HEAD")
-
-    return runCatching {
-        executeGitCommand("log", "--pretty=format:%h %s <%an>", range)
-    }.getOrNull().orEmpty().ifBlank { "No changes" }
-}
-
 val versionString: String = findProperty("version")!! as String
-val isRelease: Boolean = (System.getenv("HANGAR_BUILD_CHANNEL") ?: "Snapshot") == "Release"
-
-val publishVersion = if (isRelease) versionString else "$versionString-build.${System.getenv("GITHUB_RUN_NUMBER") ?: "dev"}"
-val commitVersion = publishVersion + "-" + (System.getenv("GITHUB_SHA")?.substring(0, 7) ?: "local")
+val commitVersion = "$versionString-build.${System.getenv("GITHUB_RUN_NUMBER") ?: "dev"}-${System.getenv("GITHUB_SHA")?.substring(0, 7) ?: "local"}"
 version = commitVersion
-
-val changelogContent: String = changelogSinceLastTag()
-
-/*
-tasks {
-    publishAllPublicationsToHangar {
-        this.dependsOn(shadowJar)
-        this.mustRunAfter(shadowJar)
-    }
-}
-*/
 
 allprojects {
     group = findProperty("group")!! as String
@@ -65,7 +28,6 @@ allprojects {
     plugins.apply("maven-publish")
     plugins.apply("com.gradleup.shadow")
     plugins.apply("java-library")
-    plugins.apply("com.modrinth.minotaur")
     if (path.startsWith(":modularvanish")) {
         plugins.apply("net.kyori.indra.licenser.spotless")
 
@@ -187,26 +149,6 @@ allprojects {
         }
     }
 
-    /*
-    modrinth {
-        val modrinthApiKey = System.getenv("MODRINTH_API_TOKEN") ?: (project.findProperty("modrinth.api.token") as? String)
-        val modrinthChangelog = if (System.getenv("MODRINTH_CHANGELOG").isNullOrEmpty()) changelogContent else System.getenv("MODRINTH_CHANGELOG")
-
-        token.set(modrinthApiKey)
-        projectId.set("${rootProject.property("modrinthProjectID")}")
-
-        versionNumber.set(if (isRelease) versionString else publishVersion.replace("-build.", "-b").replace("-SNAPSHOT", ""))
-        versionType.set(System.getenv("MODRINTH_BUILD_CHANNEL") ?: "beta")
-        uploadFile.set(tasks.shadowJar.flatMap { it.archiveFile })
-        gameVersions.set("${rootProject.property("modrinthMinecraftVersions")}".split(","))
-        failSilently.set(true)
-        detectLoaders.set(true)
-
-        changelog.set(modrinthChangelog)
-
-        syncBodyFrom.set(rootProject.file("README.md").readText())
-    }
-    */
 }
 
 subprojects {
@@ -319,26 +261,3 @@ fun setPom(publication: MavenPublication) {
     }
 }
 
-/*
-hangarPublish {
-    publications.register("plugin") {
-        version.set(if (isRelease) versionString else publishVersion)
-        channel.set(System.getenv("HANGAR_BUILD_CHANNEL") ?: "Snapshot")
-        changelog.set(if (System.getenv("HANGAR_CHANGELOG").isNullOrEmpty()) changelogContent else System.getenv("HANGAR_CHANGELOG"))
-        id.set(slug)
-        apiKey.set(System.getenv("HANGAR_API_TOKEN"))
-
-        platforms {
-            register(Platforms.PAPER) {
-                jar.set(project(":modularvanish-paper").tasks.shadowJar.flatMap { it.archiveFile })
-                platformVersions.set((property("paperVersion") as String).split(",").map { it.trim() })
-            }
-
-            register(Platforms.VELOCITY) {
-                jar.set(project(":modularvanish-proxy:modularvanish-proxy-velocity").tasks.shadowJar.flatMap { it.archiveFile })
-                platformVersions.set((property("velocityVersion") as String).split(",").map { it.trim() })
-            }
-        }
-    }
-}
-*/

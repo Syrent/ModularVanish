@@ -556,8 +556,6 @@ open class WebSocketPublisher<P : Any, R : Any>(
                     }
                 }
             }
-
-            PayloadBehaviour.FORWARD_PROXY -> {}
         }
     }
 

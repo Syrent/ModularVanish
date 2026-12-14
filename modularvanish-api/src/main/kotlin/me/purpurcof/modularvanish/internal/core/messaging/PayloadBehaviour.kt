@@ -28,8 +28,6 @@ enum class PayloadBehaviour {
      */
     FORWARD,
 
-    FORWARD_PROXY,
-
     /**
      * The payload will be sent to the source of the message.
      */

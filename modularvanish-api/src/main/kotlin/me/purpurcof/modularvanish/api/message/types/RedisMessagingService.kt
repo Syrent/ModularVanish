@@ -54,6 +54,12 @@ class RedisMessagingService(
 ) : AbstractMessagingService(dispatcher) {
     val connection = RedisConnection(config, dispatcher)
 
+    init {
+        // Publishers take the pool while they are constructed, so the pool has
+        // to exist before the publisher properties below are initialized.
+        connection.initialize()
+    }
+
     override val syncUserPublisher = SyncUserPublisher().apply { this.register() }
     override val syncVanishUserPublisher = SyncVanishUserPublisher().apply { this.register() }
     override val syncVanishEventPublisher = SyncVanishEventPublisher().apply { this.register() }

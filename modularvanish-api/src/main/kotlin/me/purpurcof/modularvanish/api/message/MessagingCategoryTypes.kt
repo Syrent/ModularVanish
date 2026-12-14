@@ -24,10 +24,9 @@ import kotlinx.serialization.Serializable
 @Serializable
 enum class MessagingCategoryTypes(
     override val id: String,
-    override val type: MessagingTypes,
 ) : MessagingCategoryType {
-    SYNC_USER("sync_user", MessagingTypes.WEBSOCKET),
-    SYNC_VANISH_USER("sync_vanish_user", MessagingTypes.WEBSOCKET),
-    SYNC_VANISH_EVENT("sync_vanish_event", MessagingTypes.WEBSOCKET),
-    HEALTH_CHECK("health_check", MessagingTypes.WEBSOCKET),
+    SYNC_USER("sync_user"),
+    SYNC_VANISH_USER("sync_vanish_user"),
+    SYNC_VANISH_EVENT("sync_vanish_event"),
+    HEALTH_CHECK("health_check"),
 }

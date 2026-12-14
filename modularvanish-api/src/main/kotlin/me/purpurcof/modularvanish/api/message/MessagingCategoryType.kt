@@ -27,7 +27,6 @@ import kotlinx.serialization.encoding.Encoder
 @Serializable(with = MessagingCategoryType.Serializer::class)
 interface MessagingCategoryType {
     val id: String
-    val type: MessagingTypes
 
     object Serializer : KSerializer<MessagingCategoryType> {
         override val descriptor = MessagingCategoryTypes.serializer().descriptor

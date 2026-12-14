@@ -71,33 +71,24 @@ class TypedMessagingService : MessagingService {
         PayloadWrapper.registerSerializer(VanishUser::class.java, VanishUser.JsonAdapter())
         PayloadWrapper.registerDeserializer(VanishUser::class.java, VanishUser.JsonAdapter())
 
-        val messagingTypes = MessageConfig.get().categoryTypes.map { it.type }.distinct()
-        for (method in messagingTypes) {
-            when (method) {
-                MessagingTypes.REDIS -> {
-                    messageTypes[MessagingTypes.REDIS] = try {
-                        RedisMessagingService(MessageConfig.get().redis, dispatcher).also { redisMessaging ->
-                            redisMessaging.connection.connect().await()
-                            redisMessaging.connection.initialize().await()
-                        }
-                    } catch (e: Exception) {
-                        messagingConnected = false
-                        logMessagingConnectionError()
-                        throw e
-                    }
+        if (MessageConfig.get().categoryTypes.isEmpty()) {
+            return CompletableDeferred(true)
+        }
+
+        val messagingType = MessageConfig.get().type
+        messageTypes[messagingType] = try {
+            when (messagingType) {
+                MessagingTypes.REDIS -> RedisMessagingService(MessageConfig.get().redis, dispatcher).also { redisMessaging ->
+                    redisMessaging.connection.connect().await()
+                    redisMessaging.connection.initialize().await()
                 }
 
-                MessagingTypes.WEBSOCKET -> {
-                    messageTypes[MessagingTypes.WEBSOCKET] = try {
-                        WebSocketMessagingService(MessageConfig.get().webSocketConfig, dispatcher)
-                    } catch (e: Exception) {
-                        messagingConnected = false
-                        logMessagingConnectionError()
-                        throw e
-                    }
-                }
-                // MessagingTypes.PLUGIN_MESSAGE Will be added on bukkit/proxy side in minecraft platform
+                MessagingTypes.WEBSOCKET -> WebSocketMessagingService(MessageConfig.get().webSocketConfig, dispatcher)
             }
+        } catch (e: Exception) {
+            messagingConnected = false
+            logMessagingConnectionError()
+            throw e
         }
         return CompletableDeferred(true)
     }
@@ -157,7 +148,12 @@ class TypedMessagingService : MessagingService {
         }
     }
 
-    fun messagingService(categoryType: MessagingCategoryType): MessagingService = messagingService(categoryType.type)
+    fun messagingService(categoryType: MessagingCategoryType): MessagingService {
+        if (!enabled || messageTypes.isEmpty() || categoryType !in MessageConfig.get().categoryTypes) {
+            return noOpMessagingService
+        }
+        return messagingService(MessageConfig.get().type)
+    }
 
     private fun logMessagingConnectionError() {
         Platform.get().logger.severe("Connection to messaging service failed. Disabling the plugin...")

@@ -42,7 +42,9 @@ object HealthUtils {
             serverVersion = VelocityRuntime.server.version.version,
             onlinePlayers = VelocityRuntime.server.playerCount,
             vanishedPlayers = vanished,
-            featuresEnabled = features.count { feature -> feature.enabled },
+            // Hooks whose plugin is missing are enabled but not active; counting
+            // them as enabled made every setup report a healthy 9/9.
+            featuresEnabled = features.count { feature -> feature.isActive() },
             featuresTotal = features.size,
             database = database.name,
             sqlMethod = if (database == DatabaseType.SQL) StorageConfig.get().sql.method.name else "",

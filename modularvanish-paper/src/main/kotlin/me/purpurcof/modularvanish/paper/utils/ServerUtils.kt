@@ -60,7 +60,9 @@ object ServerUtils {
             serverVersion = server.version,
             onlinePlayers = onlinePlayers.size,
             vanishedPlayers = vanished,
-            featuresEnabled = features.count { feature -> feature.enabled },
+            // Hooks whose plugin is missing are enabled but not active; counting
+            // them as enabled made every setup report a healthy 30/30.
+            featuresEnabled = features.count { feature -> feature.isActive() },
             featuresTotal = features.size,
             database = database.name,
             sqlMethod = if (database == DatabaseType.SQL) StorageConfig.get().sql.method.name else "",

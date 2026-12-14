@@ -70,6 +70,16 @@ class FeatureValueCodecTest {
     }
 
     @Test
+    fun `rejects non-finite floating point values`() {
+        assertEquals("float", failure { parse(Float::class.java, "NaN") })
+        assertEquals("float", failure { parse(Float::class.java, "Infinity") })
+        assertEquals("float", failure { parse(java.lang.Float::class.java, "-Infinity") })
+        assertEquals("double", failure { parse(Double::class.java, "NaN") })
+        assertEquals("double", failure { parse(Double::class.java, "Infinity") })
+        assertEquals("double", failure { parse(java.lang.Double::class.java, "-Infinity") })
+    }
+
+    @Test
     fun `suggests values for every supported type`() {
         assertEquals(listOf("true", "false"), FeatureValueCodec.suggestions(Boolean::class.java))
         assertEquals(listOf("0", "1", "5", "10", "50", "100"), FeatureValueCodec.suggestions(Int::class.java))

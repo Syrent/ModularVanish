@@ -34,10 +34,10 @@ internal object FeatureValueCodec {
             raw.toLongOrNull() ?: invalid("long")
 
         type == Float::class.java || type == java.lang.Float::class.java ->
-            raw.toFloatOrNull() ?: invalid("float")
+            raw.toFloatOrNull()?.takeIf { it.isFinite() } ?: invalid("float")
 
         type == Double::class.java || type == java.lang.Double::class.java ->
-            raw.toDoubleOrNull() ?: invalid("double")
+            raw.toDoubleOrNull()?.takeIf { it.isFinite() } ?: invalid("double")
 
         type == Boolean::class.java || type == java.lang.Boolean::class.java ->
             raw.toBooleanStrictOrNull() ?: invalid("true, false")

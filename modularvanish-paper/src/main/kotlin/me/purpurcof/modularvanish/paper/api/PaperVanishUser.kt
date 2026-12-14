@@ -23,6 +23,7 @@ import me.purpurcof.modularvanish.api.Permissions
 import me.purpurcof.modularvanish.api.VanishAPI
 import me.purpurcof.modularvanish.api.VanishOptions
 import me.purpurcof.modularvanish.api.VanishUser
+import me.purpurcof.modularvanish.api.feature.Feature
 import me.purpurcof.modularvanish.api.feature.Features
 import me.purpurcof.modularvanish.internal.paper.extension.sendComponent
 import me.purpurcof.modularvanish.internal.paper.hasPlugin
@@ -143,7 +144,7 @@ open class PaperVanishUser(
             if (luckPermsFeature.isActive() && luckPermsFeature.checkPermissionViaLuckPerms) {
                 luckPermsFeature.hasPermission(uniqueId, permission)
             } else {
-                if (permission.startsWith("modularvanish.feature.disable.")) {
+                if (permission.startsWith(Feature.PER_USER_DISABLE_PREFIX)) {
                     return if (luckPermsFeature.isActive() && luckPermsFeature.checkPermissionViaLuckPermsFeatures) {
                         luckPermsFeature.hasPermission(uniqueId, permission)
                     } else {
@@ -153,7 +154,7 @@ open class PaperVanishUser(
                 player()?.hasPermission(org.bukkit.permissions.Permission(permission, PermissionDefault.FALSE)) == true
             }
         } else {
-            if (permission.startsWith("modularvanish.feature.disable.")) {
+            if (permission.startsWith(Feature.PER_USER_DISABLE_PREFIX)) {
                 return false
             }
             player()?.hasPermission(org.bukkit.permissions.Permission(permission, PermissionDefault.FALSE)) == true

@@ -23,6 +23,7 @@ import com.charleskorn.kaml.YamlComment
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
+import me.purpurcof.modularvanish.api.ModularVanishAPI
 import me.purpurcof.modularvanish.api.VanishAPI
 import me.purpurcof.modularvanish.api.feature.Configurable
 import me.purpurcof.modularvanish.api.feature.RegisteredFeature
@@ -126,6 +127,7 @@ class FeatureLevel(
 
     @EventHandler
     private fun onPlayerJoin(event: PlayerJoinEvent) {
+        if (!ModularVanishAPI.isInitialized()) return
         val player = event.player
         val vanishUser = player.cachedVanishUser()
         if ((vanishUser != null && !isActive(vanishUser)) || !isActive() || !seeAsSpectator) return
@@ -143,6 +145,7 @@ class FeatureLevel(
 
     @EventHandler
     private fun hideOthersOnJoin(event: PlayerJoinEvent) {
+        if (!ModularVanishAPI.isInitialized()) return
         val player = event.player
         val user = player.cachedVanishUser()
         if ((user != null && !isActive(user)) || !isActive()) return

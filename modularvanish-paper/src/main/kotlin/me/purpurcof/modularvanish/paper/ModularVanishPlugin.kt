@@ -93,6 +93,12 @@ class ModularVanishPlugin : JavaPlugin() {
                 PaperRuntime.runSync {
                     Bukkit.getPluginManager().disablePlugin(this)
                 }
+                return@whenComplete
+            }
+            // Join handlers are skipped until the cache is ready. Apply the visibility rules
+            // again once it is, so players who joined during startup are not left visible.
+            PaperRuntime.runSync {
+                Bukkit.getOnlinePlayers().forEach { player -> VanishManager.refreshVisibility(player) }
             }
         }
 

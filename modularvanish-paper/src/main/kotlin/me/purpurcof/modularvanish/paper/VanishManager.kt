@@ -19,6 +19,7 @@
  */
 package me.purpurcof.modularvanish.paper
 
+import me.purpurcof.modularvanish.api.ModularVanishAPI
 import me.purpurcof.modularvanish.api.VanishAPI
 import me.purpurcof.modularvanish.api.feature.Features
 import me.purpurcof.modularvanish.internal.paper.launch
@@ -49,6 +50,7 @@ object VanishManager : Listener {
 
     @EventHandler
     private fun addUserOnJoin(event: PlayerJoinEvent) {
+        if (!ModularVanishAPI.isInitialized()) return
         if (Settings.get().general.proxyMode) return
 
         val player = event.player
@@ -79,6 +81,7 @@ object VanishManager : Listener {
 
     @EventHandler(priority = EventPriority.LOWEST)
     private fun hideVanishedPlayersForJoinedPlayer(event: PlayerJoinEvent) {
+        if (!ModularVanishAPI.isInitialized()) return
         for (vanishedUser in VanishAPI.get().getCacheService().getVanishUsers().getOnlineVanished()) {
             vanishedUser.bukkitAdapt().hideFor(event.player)
         }

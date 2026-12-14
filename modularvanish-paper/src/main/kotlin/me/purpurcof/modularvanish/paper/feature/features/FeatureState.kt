@@ -23,6 +23,7 @@ import com.charleskorn.kaml.YamlComment
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
+import me.purpurcof.modularvanish.api.ModularVanishAPI
 import me.purpurcof.modularvanish.api.Permissions
 import me.purpurcof.modularvanish.api.VanishAPI
 import me.purpurcof.modularvanish.api.VanishOptions
@@ -83,6 +84,9 @@ class FeatureState(
 
     @EventHandler(priority = EventPriority.LOWEST)
     private fun onJoin(event: PlayerJoinEvent) {
+        // The join handler runs before the asynchronous cache load finishes, so a vanished
+        // player would be treated as a fresh user and their stored state could be overwritten.
+        if (!ModularVanishAPI.isInitialized()) return
         val player = event.player
         val user = player.cachedVanishUser()
         if ((user != null && !isActive(user)) || !isActive()) return

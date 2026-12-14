@@ -42,7 +42,7 @@ abstract class Feature {
 
     open fun isActive(): Boolean = enabled && condition
 
-    open fun isActive(user: User): Boolean = !user.hasPermission("modularvanish.feature.disable.$id") &&
+    open fun isActive(user: User): Boolean = !user.hasPermission(perUserDisablePermission(id)) &&
         Features.isFeatureEnabled(user, this) &&
         isActive()
 
@@ -88,6 +88,16 @@ abstract class Feature {
     }
 
     companion object {
+        /**
+         * Prefix of the per-player feature toggle node.
+         *
+         * It deliberately lives outside the `modularvanish.*` namespace: a wildcard grant must
+         * not grant these nodes, otherwise every feature would be disabled for that player.
+         */
+        const val PER_USER_DISABLE_PREFIX = "modularvanish-peruser.disable."
+
+        fun perUserDisablePermission(featureId: String): String = "$PER_USER_DISABLE_PREFIX$featureId"
+
         fun directory(category: FeatureCategories) = when (category.directory) {
             null -> {
                 File(Platform.get().rootDirectory, "features")

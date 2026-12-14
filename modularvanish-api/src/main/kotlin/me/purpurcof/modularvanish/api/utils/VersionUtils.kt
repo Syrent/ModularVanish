@@ -83,9 +83,12 @@ object VersionUtils {
                 val preRaw = split.getOrNull(1)
 
                 val coreMatch = corePattern.find(core) ?: return null
-                val major = coreMatch.groupValues[1].toInt()
-                val minor = coreMatch.groupValues[2].takeIf { it.isNotEmpty() }?.toInt() ?: 0
-                val patch = coreMatch.groupValues[3].takeIf { it.isNotEmpty() }?.toInt() ?: 0
+                // Numeric components can exceed Int.MAX_VALUE (calendar versions),
+                // so a failed conversion must fall back to "not a comparable version"
+                // instead of throwing from a public API method.
+                val major = coreMatch.groupValues[1].toIntOrNull() ?: return null
+                val minor = coreMatch.groupValues[2].takeIf { it.isNotEmpty() }?.let { it.toIntOrNull() ?: return null } ?: 0
+                val patch = coreMatch.groupValues[3].takeIf { it.isNotEmpty() }?.let { it.toIntOrNull() ?: return null } ?: 0
 
                 val preIdentifiers =
                     preRaw

@@ -158,31 +158,25 @@ class TransactionDatabase : Database {
         return database.removeUser(uniqueId)
     }
 
-    override suspend fun purgeAllTables(): Deferred<Boolean> = CompletableDeferred<Boolean>().apply {
-        databaseTypes.values.map { database ->
-            async {
-                database.purgeAllTables().await()
-            }
+    override suspend fun purgeAllTables(): Deferred<Boolean> {
+        val results = databaseTypes.values.map { database ->
+            async { database.purgeAllTables().await() }
         }.awaitAll()
-        complete(true)
+        return CompletableDeferred(results.all { it })
     }
 
-    override suspend fun purgeUsers(): Deferred<Boolean> = CompletableDeferred<Boolean>().apply {
-        databaseTypes.values.map { database ->
-            async {
-                database.purgeUsers().await()
-            }
+    override suspend fun purgeUsers(): Deferred<Boolean> {
+        val results = databaseTypes.values.map { database ->
+            async { database.purgeUsers().await() }
         }.awaitAll()
-        complete(true)
+        return CompletableDeferred(results.all { it })
     }
 
-    override suspend fun purgeUsers(serverId: String): Deferred<Boolean> = CompletableDeferred<Boolean>().apply {
-        databaseTypes.values.map { database ->
-            async {
-                database.purgeUsers(serverId).await()
-            }
+    override suspend fun purgeUsers(serverId: String): Deferred<Boolean> {
+        val results = databaseTypes.values.map { database ->
+            async { database.purgeUsers(serverId).await() }
         }.awaitAll()
-        complete(true)
+        return CompletableDeferred(results.all { it })
     }
 
     override suspend fun markUsersOffline(serverId: String): Deferred<Boolean> = database(TransactionTypes.USER).markUsersOffline(serverId)

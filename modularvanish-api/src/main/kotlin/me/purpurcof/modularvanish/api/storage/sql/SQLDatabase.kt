@@ -19,6 +19,8 @@
  */
 package me.purpurcof.modularvanish.api.storage.sql
 
+import com.zaxxer.hikari.HikariConfig
+import com.zaxxer.hikari.HikariDataSource
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.withContext
@@ -74,6 +76,8 @@ class SQLDatabase(
 
     lateinit var database: ExposedDatabase
 
+    private var dataSource: HikariDataSource? = null
+
     override suspend fun initialize(): Deferred<Boolean> = withContext(dispatcher) {
         transaction {
             val tableArray = tables.toTypedArray()
@@ -94,27 +98,67 @@ class SQLDatabase(
     }
 
     override suspend fun connect(): Deferred<Boolean> = withContext(dispatcher) {
-        database =
-            ExposedDatabase.connect(
-                url =
-                when (config.sql.method) {
-                    SQLConfig.SQLMethod.SQLITE -> "jdbc:sqlite:${Platform.get().rootDirectory.absolutePath}/database"
-                    SQLConfig.SQLMethod.MARIADB -> "jdbc:mariadb://${config.sql.host}:${config.sql.port}/${config.sql.database}?autoReconnect=true"
-                    SQLConfig.SQLMethod.MYSQL -> "jdbc:mysql://${config.sql.host}:${config.sql.port}/${config.sql.database}?autoReconnect=true"
-                },
-                driver =
-                when (config.sql.method) {
-                    SQLConfig.SQLMethod.SQLITE -> "org.sqlite.JDBC"
-                    SQLConfig.SQLMethod.MARIADB -> "org.mariadb.jdbc.Driver"
-                    SQLConfig.SQLMethod.MYSQL -> "com.mysql.cj.jdbc.Driver"
-                },
-                user = config.sql.username,
-                password = config.sql.password,
-            )
+        val source = HikariDataSource(hikariConfig())
+        dataSource?.close()
+        dataSource = source
+
+        database = ExposedDatabase.connect(datasource = source)
         TransactionManager.defaultDatabase = database
         connected = true
 
         CompletableDeferred(connected)
+    }
+
+    private fun hikariConfig(): HikariConfig {
+        val sql = config.sql
+        val pool = sql.poolProperties
+        val sqlite = sql.method == SQLConfig.SQLMethod.SQLITE
+        val poolSize = if (sqlite) 1 else pool.maximumPoolSize.coerceAtLeast(1)
+
+        return HikariConfig().apply {
+            jdbcUrl = jdbcUrl()
+            driverClassName = driverName()
+            username = sql.username
+            password = sql.password
+            maximumPoolSize = poolSize
+            minimumIdle = if (sqlite) 1 else pool.minimumIdle.coerceIn(0, poolSize)
+            connectionTimeout = pool.connectionTimeout.coerceAtLeast(250L)
+            maxLifetime = pool.maximumLifetime.coerceAtLeast(30_000L)
+            // Hikari rejects a keepalive interval below 30 seconds; zero disables it.
+            keepaliveTime = if (pool.keepaliveTime in 1L until 30_000L) 30_000L else pool.keepaliveTime
+            poolName = "${Platform.get().pluginName}-${sql.method.name.lowercase()}"
+        }
+    }
+
+    private fun jdbcUrl(): String = when (config.sql.method) {
+        SQLConfig.SQLMethod.SQLITE -> "jdbc:sqlite:${Platform.get().rootDirectory.absolutePath}/database"
+
+        SQLConfig.SQLMethod.MARIADB ->
+            "jdbc:mariadb://${config.sql.host}:${config.sql.port}/${config.sql.database}" +
+                "?autoReconnect=true&sslMode=${mariaDbSslMode()}"
+
+        SQLConfig.SQLMethod.MYSQL ->
+            "jdbc:mysql://${config.sql.host}:${config.sql.port}/${config.sql.database}" +
+                "?autoReconnect=true&sslMode=${mysqlSslMode()}" +
+                "&allowPublicKeyRetrieval=${config.sql.poolProperties.allowPublicKeyRetrieval}"
+    }
+
+    private fun mysqlSslMode(): String = when {
+        !config.sql.poolProperties.useSSL -> "DISABLED"
+        config.sql.poolProperties.verifyServerCertificate -> "VERIFY_IDENTITY"
+        else -> "REQUIRED"
+    }
+
+    private fun mariaDbSslMode(): String = when {
+        !config.sql.poolProperties.useSSL -> "disable"
+        config.sql.poolProperties.verifyServerCertificate -> "verify-full"
+        else -> "trust"
+    }
+
+    private fun driverName(): String = when (config.sql.method) {
+        SQLConfig.SQLMethod.SQLITE -> "org.sqlite.JDBC"
+        SQLConfig.SQLMethod.MARIADB -> "org.mariadb.jdbc.Driver"
+        SQLConfig.SQLMethod.MYSQL -> "com.mysql.cj.jdbc.Driver"
     }
 
     override suspend fun disconnect(): Deferred<Boolean> {
@@ -122,6 +166,8 @@ class SQLDatabase(
         // transactions can still commit.
         dispatcher.close()
         TransactionManager.closeAndUnregister(database)
+        dataSource?.close()
+        dataSource = null
         connected = false
         return CompletableDeferred(connected)
     }

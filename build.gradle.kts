@@ -263,6 +263,7 @@ subprojects {
             relocate("org.json", "me.purpurcof.modularvanish.libs.json")
             relocate("dev.jorel.commandapi", "me.purpurcof.modularvanish.libs.commandapi")
             relocate("org.jetbrains.exposed", "me.purpurcof.modularvanish.libs.exposed")
+            relocate("com.zaxxer.hikari", "me.purpurcof.modularvanish.libs.hikari")
             relocate("org.spongepowered", "me.purpurcof.modularvanish.libs.configurate")
             relocate("io.leangen.geantyref", "me.purpurcof.modularvanish.libs.geantyref")
             relocate("org.reflections", "me.purpurcof.modularvanish.libs.reflections")

@@ -19,6 +19,7 @@ dependencies {
     implementation(libs.configurate.core)
     implementation(libs.reflections)
     implementation(libs.jedis)
+    implementation(libs.hikaricp)
     implementation(libs.java.websocket)
     implementation(libs.mysql.connector)
     implementation(libs.mariadb)

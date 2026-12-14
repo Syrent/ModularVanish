@@ -26,6 +26,8 @@ import com.velocitypowered.api.event.proxy.ProxyInitializeEvent
 import com.velocitypowered.api.event.proxy.ProxyShutdownEvent
 import com.velocitypowered.api.plugin.annotation.DataDirectory
 import com.velocitypowered.api.proxy.ProxyServer
+import dev.faststats.FastStatsContext
+import dev.faststats.velocity.FastStatsVelocity
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import me.purpurcof.modularvanish.api.ModularVanishAPI
@@ -50,7 +52,12 @@ import java.util.concurrent.CompletableFuture
 
 class ModularVanishPlugin @Inject constructor(
     val suspendingPluginContainer: SuspendingPluginContainer,
+    fastStats: FastStatsVelocity,
 ) {
+
+    private val fastStatsContext: FastStatsContext = fastStats.builder()
+        .metrics { factory -> factory.create() }
+        .build()
 
     @Inject
     lateinit var server: ProxyServer
@@ -66,6 +73,7 @@ class ModularVanishPlugin @Inject constructor(
 
     @Subscribe
     fun onProxyInitialize(@Suppress("UNUSED_PARAMETER") event: ProxyInitializeEvent) {
+        fastStatsContext.ready()
         VelocityRuntime.init(this, PLUGIN_ID, server, logger, dataDirectory)
         suspendingPluginContainer.initialize(this)
         setInstance(this)
@@ -117,6 +125,9 @@ class ModularVanishPlugin @Inject constructor(
 
     @Subscribe
     fun onProxyShutdown(@Suppress("UNUSED_PARAMETER") event: ProxyShutdownEvent) {
+        runCatching { fastStatsContext.shutdown() }.onFailure {
+            logger.error("Failed to shut down FastStats", it)
+        }
         // A slow initialization may still be running when the proxy shuts down.
         initialization?.let { future ->
             runCatching { future.join() }.onFailure {

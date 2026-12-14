@@ -24,6 +24,9 @@ velocitab = "1.7.9"
 # tooling
 ktlint = "1.8.0"
 
+# metrics
+faststats = "0.33.0"
+
 # internal framework
 kotlin-reflect = "2.5.0"
 kotlinx-coroutines = "1.11.0"
@@ -67,6 +70,10 @@ dynmap-api = { group = "us.dynmap", name="dynmap-api", version.ref="dynmap" }
 # proxy - velocity
 velocity-api = { group = "com.velocitypowered", name="velocity-api", version.ref="velocity-api" }
 velocitab = { group = "net.william278", name="velocitab", version.ref="velocitab" }
+
+# metrics
+faststats-bukkit = { group = "dev.faststats.metrics", name = "bukkit", version.ref = "faststats" }
+faststats-velocity = { group = "dev.faststats.metrics", name = "velocity", version.ref = "faststats" }
 
 # internal framework
 kotlin-reflect = { group = "org.jetbrains.kotlin", name = "kotlin-reflect", version.ref = "kotlin-reflect" }

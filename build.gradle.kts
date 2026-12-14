@@ -18,6 +18,17 @@ val versionString: String = findProperty("version")!! as String
 val commitVersion = "$versionString-build.${System.getenv("GITHUB_RUN_NUMBER") ?: "dev"}-${System.getenv("GITHUB_SHA")?.substring(0, 7) ?: "local"}"
 version = commitVersion
 
+// FastStats reads the token from META-INF/faststats/<id>.token. Keep it out of the
+// repository so builds of forks do not send data to this project.
+val faststatsTokenFile = layout.projectDirectory.file("faststats.token")
+val faststatsToken = providers.environmentVariable("FASTSTATS_TOKEN")
+    .orElse(providers.gradleProperty("faststats.token"))
+    .orElse(providers.provider {
+        val file = faststatsTokenFile.asFile
+        if (file.isFile) file.readText().trim() else ""
+    })
+    .orElse("")
+
 allprojects {
     group = findProperty("group")!! as String
     version = findProperty("version")!! as String
@@ -134,6 +145,11 @@ allprojects {
             name = "dynmap"
             url = uri("https://repo.mikeprimm.com/")
         }
+
+        maven {
+            name = "faststats-releases"
+            url = uri("https://repo.faststats.dev/releases")
+        }
     }
 
     tasks {
@@ -145,6 +161,20 @@ allprojects {
                     "name" to rootProject.name,
                     "description" to rootProject.description.toString()
                 )
+            }
+
+            val faststatsId = when (project.path) {
+                ":modularvanish-paper" -> "ModularVanish"
+                ":modularvanish-proxy:modularvanish-proxy-velocity" -> "modularvanish"
+                else -> null
+            }
+            if (faststatsId != null) {
+                inputs.property("faststatsToken", faststatsToken)
+                doLast {
+                    val tokenFile = destinationDirectory.get().asFile.resolve("META-INF/faststats/$faststatsId.token")
+                    tokenFile.parentFile.mkdirs()
+                    tokenFile.writeText(faststatsToken.get())
+                }
             }
         }
     }
@@ -218,6 +248,7 @@ subprojects {
             relocate("com.cryptomorin.xseries", "me.purpurcof.modularvanish.libs.xseries")
             relocate("org.checkerframework", "me.purpurcof.modularvanish.libs.checkerframework")
             relocate("com.github.shynixn.mccoroutine", "me.purpurcof.modularvanish.libs.mccoroutine")
+            relocate("dev.faststats", "me.purpurcof.modularvanish.libs.faststats")
             relocate("waffle", "me.purpurcof.modularvanish.libs.waffle")
             relocate("com.sun.jna", "me.purpurcof.modularvanish.libs.jna")
         }

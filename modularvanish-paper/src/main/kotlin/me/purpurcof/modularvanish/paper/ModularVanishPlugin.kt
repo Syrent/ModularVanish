@@ -19,6 +19,8 @@
  */
 package me.purpurcof.modularvanish.paper
 
+import dev.faststats.FastStatsContext
+import dev.faststats.bukkit.FastStatsBukkit
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
@@ -48,6 +50,8 @@ import java.util.logging.Level
 
 class ModularVanishPlugin : JavaPlugin() {
 
+    private var fastStats: FastStatsContext? = null
+
     @Volatile
     private var initialization: CompletableFuture<Boolean>? = null
 
@@ -57,6 +61,11 @@ class ModularVanishPlugin : JavaPlugin() {
     }
 
     override fun onEnable() {
+        fastStats = FastStatsBukkit.builder(this)
+            .metrics { factory -> factory.create() }
+            .build()
+        fastStats?.ready()
+
         CommandApiLifecycle.enable()
         setInstance(this)
         PaperFeatures.register()
@@ -112,6 +121,9 @@ class ModularVanishPlugin : JavaPlugin() {
     }
 
     override fun onDisable() {
+        runCatching { fastStats?.shutdown() }.onFailure {
+            logger.log(Level.SEVERE, "Failed to shut down FastStats", it)
+        }
         // A slow initialization may still be running when the server shuts down.
         initialization?.let { future ->
             runCatching { future.join() }.onFailure {

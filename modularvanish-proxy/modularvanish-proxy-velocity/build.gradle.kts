@@ -11,6 +11,7 @@ dependencies {
     implementation(libs.kaml)
     implementation(libs.kotlinx.coroutines)
     implementation(libs.commandapi.velocity.shade)
+    implementation(libs.faststats.velocity)
     implementation(libs.mccoroutines.velocity.api)
     implementation(libs.mccoroutines.velocity.core)
 }

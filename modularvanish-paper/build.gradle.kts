@@ -42,6 +42,7 @@ dependencies {
     implementation(libs.mccoroutines.bukkit.core)
     implementation(libs.mccoroutines.folia.api)
     implementation(libs.mccoroutines.folia.core)
+    implementation(libs.faststats.bukkit)
 
     testImplementation(platform(libs.junit.bom))
     testImplementation(libs.junit.jupiter)

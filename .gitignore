@@ -46,3 +46,4 @@ bin/
 .kotlin
 **/modularvanish-test/**
 .gradle-local
+faststats.token

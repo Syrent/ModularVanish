@@ -44,7 +44,8 @@ class FeaturePreventTabComplete(
 ) : ListenedFeature() {
 
     @Transient override val id = "prevent_tab_complete"
-    override val category = FeatureCategories.PREVENTION
+
+    @Transient override val category = FeatureCategories.PREVENTION
     override var enabled: Boolean = true
 
     @Subscribe(order = PostOrder.LAST)

@@ -43,7 +43,8 @@ class FeaturePreventChat(
 ) : ListenedFeature() {
 
     @Transient override val id = "prevent_chat"
-    override val category = FeatureCategories.PREVENTION
+
+    @Transient override val category = FeatureCategories.PREVENTION
     override var enabled: Boolean = false
 
     @Subscribe(order = PostOrder.LAST)

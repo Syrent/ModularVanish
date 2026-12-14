@@ -41,7 +41,7 @@ class FeaturePreventPickup : ListenedFeature() {
 
     @Transient override val category: FeatureCategories = FeatureCategories.PREVENTION
 
-    override var condition: Boolean = ServerVersion.supports(9)
+    @Transient override var condition: Boolean = ServerVersion.supports(9)
 
     @EventHandler
     private fun onPickupItem(event: EntityPickupItemEvent) {

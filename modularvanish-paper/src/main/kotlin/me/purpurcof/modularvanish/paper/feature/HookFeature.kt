@@ -30,7 +30,8 @@ abstract class HookFeature : ListenedFeature() {
     abstract val plugin: String
 
     @Transient override var enabled: Boolean = true
-    override val category: FeatureCategories = FeatureCategories.HOOK
+
+    @Transient override val category: FeatureCategories = FeatureCategories.HOOK
 
     fun hasPlugin(): Boolean = hasPlugin(plugin)
 

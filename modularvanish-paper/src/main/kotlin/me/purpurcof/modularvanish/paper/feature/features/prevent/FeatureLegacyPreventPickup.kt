@@ -40,7 +40,7 @@ class FeatureLegacyPreventPickup : ListenedFeature() {
 
     @Transient override val category: FeatureCategories = FeatureCategories.PREVENTION
 
-    override var condition: Boolean = !ServerVersion.supports(9)
+    @Transient override var condition: Boolean = !ServerVersion.supports(9)
 
     @EventHandler
     @Suppress("DEPRECATION")

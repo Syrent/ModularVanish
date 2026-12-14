@@ -76,42 +76,6 @@ class ModularVanishProxyCommandVelocity : VelocityCommand(Settings.get().command
             handleVanish(sender, arguments.getByClass("player", String::class.java), state)
         }
 
-    /*
-    private fun createForceUpdateCommand(): CommandAPICommand {
-        var forceUpdateConfirm = false
-
-        return CommandAPICommand("forceupdate")
-            .withPermission(commandPermission("forceupdate"))
-            .executesCommand { sender, _ ->
-                if (!forceUpdateConfirm) {
-                    sender.sendComponent(language.general.confirmUpdate.component())
-                    forceUpdateConfirm = true
-                    VelocityRuntime.run({
-                        forceUpdateConfirm = false
-                    }, 5, TimeUnit.SECONDS)
-                    return@executesCommand
-                }
-
-                sender.sendComponent(language.general.updating.component())
-
-                VelocityRuntime.run {
-                    val updateFeature = Features.getFeature<FeatureUpdate>()
-                    updateFeature.updatePlugin().whenComplete { isSuccessful, error ->
-                        error?.printStackTrace()
-
-                        VelocityRuntime.run {
-                            if (isSuccessful) {
-                                sender.sendComponent(language.general.updated.component(Placeholder.unparsed("version", updateFeature.latestVersion())))
-                            } else {
-                                sender.sendComponent(language.general.updateFailed.component())
-                            }
-                        }
-                    }
-                }
-            }
-    }
-     */
-
     private fun createHealthCommand(): CommandAPICommand = CommandAPICommand("health")
         .withPermission(commandPermission("health"))
         .withOptionalArguments(StringArgument("server"))

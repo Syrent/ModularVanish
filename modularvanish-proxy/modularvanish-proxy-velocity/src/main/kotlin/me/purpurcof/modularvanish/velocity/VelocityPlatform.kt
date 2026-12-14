@@ -26,7 +26,6 @@ import kotlinx.serialization.modules.subclass
 import me.purpurcof.modularvanish.api.Platform
 import me.purpurcof.modularvanish.api.feature.Feature
 import me.purpurcof.modularvanish.internal.velocity.VelocityRuntime
-import me.purpurcof.modularvanish.velocity.feature.features.FeatureUpdate
 import me.purpurcof.modularvanish.velocity.feature.features.FeatureUpdatePing
 import me.purpurcof.modularvanish.velocity.feature.features.hook.*
 import me.purpurcof.modularvanish.velocity.feature.features.prevent.FeaturePreventChat
@@ -54,7 +53,6 @@ class VelocityPlatform :
                 subclass(FeaturePreventTabComplete::class)
 
                 /* General */
-                subclass(FeatureUpdate::class)
                 subclass(FeatureUpdatePing::class)
             }
             polymorphic(Feature::class) {

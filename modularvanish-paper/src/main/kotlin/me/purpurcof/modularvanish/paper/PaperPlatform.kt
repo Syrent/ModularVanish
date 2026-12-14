@@ -41,7 +41,6 @@ import me.purpurcof.modularvanish.paper.feature.features.FeatureRegisterPermissi
 import me.purpurcof.modularvanish.paper.feature.features.FeatureRideEntity
 import me.purpurcof.modularvanish.paper.feature.features.FeatureSilentContainer
 import me.purpurcof.modularvanish.paper.feature.features.FeatureState
-import me.purpurcof.modularvanish.paper.feature.features.FeatureUpdate
 import me.purpurcof.modularvanish.paper.feature.features.hook.*
 import me.purpurcof.modularvanish.paper.feature.features.prevent.FeatureLegacyPreventPickup
 import me.purpurcof.modularvanish.paper.feature.features.prevent.FeaturePreventAdvancementAnnounce
@@ -121,7 +120,6 @@ class PaperPlatform :
                 subclass(FeatureSilentContainer::class)
                 subclass(FeatureState::class)
                 subclass(FeatureRegisterPermissions::class)
-                subclass(FeatureUpdate::class)
             }
             polymorphic(Feature::class) {
                 registerProjectSubclasses()

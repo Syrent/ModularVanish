@@ -153,48 +153,6 @@ class ModularVanishCommand :
         }
     }
 
-    /*
-    private fun createForceUpdateCommand(): CommandAPICommand {
-        var forceUpdateConfirm = false
-        return commandNode("forceupdate") {
-            withGeneratedPermission(commandRoot, "forceupdate")
-            executes { sender, _ ->
-                if (!forceUpdateConfirm) {
-                    sender.sendPrefixComponent(language.general.confirmUpdate)
-                    forceUpdateConfirm = true
-                    runSync({
-                        forceUpdateConfirm = false
-                    }, 100)
-                    return@executes
-                }
-
-                sender.sendPrefixComponent(language.general.updating)
-
-                runAsync {
-                    val updateFeature = Features.getFeature<FeatureUpdate>()
-                    updateFeature.updatePlugin().whenComplete { isSuccessful, error ->
-                        error?.printStackTrace()
-
-                        runSync {
-                            if (isSuccessful) {
-                                sender.sendPrefixComponent(
-                                    language.general.updated,
-                                    Placeholder.unparsed("version", updateFeature.latestVersion()),
-                                )
-                                if (Settings.get().general.proxyMode && updateFeature.willAffectProxy()) {
-                                    sender.sendPrefixComponent(language.general.proxyUpdateWarning)
-                                }
-                            } else {
-                                sender.sendPrefixComponent(language.general.updateFailed)
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-     */
-
     private fun createPasteCommand(): CommandAPICommand = commandNode("paste") {
         withGeneratedPermission(commandRoot, "paste")
         executesSuspend { sender, _ ->

@@ -22,7 +22,6 @@ package me.purpurcof.modularvanish.velocity.feature
 import me.purpurcof.modularvanish.api.feature.EmptyFeatureDiscoveryStrategy
 import me.purpurcof.modularvanish.api.feature.Feature
 import me.purpurcof.modularvanish.api.feature.RegisteredFeatureHandler
-import me.purpurcof.modularvanish.velocity.feature.features.FeatureUpdate
 import me.purpurcof.modularvanish.velocity.feature.features.FeatureUpdatePing
 import me.purpurcof.modularvanish.velocity.feature.features.hook.FeatureHookAdvancedServerList
 import me.purpurcof.modularvanish.velocity.feature.features.hook.FeatureHookLuckPerms
@@ -56,7 +55,6 @@ object VelocityFeatures {
         register(FeaturePreventTabComplete::class.java)
 
         /* General */
-        register(FeatureUpdate::class.java)
         register(FeatureUpdatePing::class.java)
     }
 

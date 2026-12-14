@@ -35,7 +35,6 @@ import me.purpurcof.modularvanish.paper.feature.features.FeatureRegisterPermissi
 import me.purpurcof.modularvanish.paper.feature.features.FeatureRideEntity
 import me.purpurcof.modularvanish.paper.feature.features.FeatureSilentContainer
 import me.purpurcof.modularvanish.paper.feature.features.FeatureState
-import me.purpurcof.modularvanish.paper.feature.features.FeatureUpdate
 import me.purpurcof.modularvanish.paper.feature.features.hook.FeatureHookAdvancedServerList
 import me.purpurcof.modularvanish.paper.feature.features.hook.FeatureHookCitizens
 import me.purpurcof.modularvanish.paper.feature.features.hook.FeatureHookDiscordSRV
@@ -125,7 +124,6 @@ object PaperFeatures {
         register(FeatureRideEntity::class.java)
         register(FeatureSilentContainer::class.java)
         register(FeatureState::class.java)
-        register(FeatureUpdate::class.java)
     }
 
     private fun register(type: Class<out Feature>) {

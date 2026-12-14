@@ -64,6 +64,11 @@ jobs:
       contents: write
       checks: write
 
+    env:
+      MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN || secrets.MODRINTH_API_TOKEN }}
+      MODRINTH_PROJECT_ID_PAPER: ${{ secrets.MODRINTH_PROJECT_ID_PAPER }}
+      MODRINTH_PROJECT_ID_VELOCITY: ${{ secrets.MODRINTH_PROJECT_ID_VELOCITY }}
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -98,6 +103,50 @@ jobs:
           files: |
             output/${{ needs.prepare.outputs.name }}-Paper-${{ needs.prepare.outputs.version }}.jar
             output/${{ needs.prepare.outputs.name }}-Velocity-${{ needs.prepare.outputs.version }}.jar
+
+      - name: Publish Paper to Modrinth
+        uses: Kir-Antipov/mc-publish@v3
+        if: ${{ github.event_name == 'release' && startsWith(github.ref, 'refs/tags/') && env.MODRINTH_TOKEN != '' && env.MODRINTH_PROJECT_ID_PAPER != '' }}
+        with:
+          modrinth-id: ${{ env.MODRINTH_PROJECT_ID_PAPER }}
+          modrinth-token: ${{ env.MODRINTH_TOKEN }}
+          files: output/${{ needs.prepare.outputs.name }}-Paper-${{ needs.prepare.outputs.version }}.jar
+          name: ModularVanish ${{ needs.prepare.outputs.version }}
+          version: ${{ needs.prepare.outputs.version }}
+          version-type: release
+          loaders: paper, folia
+          game-versions: |
+            1.21.11
+            26.4
+            26.3
+            26.2
+            26.1.2
+            26.1.1
+            26.1
+          changelog: |
+            **More information**: https://github.com/${{ github.repository }}/releases/tag/${{ needs.prepare.outputs.release-tag }}
+
+      - name: Publish Velocity to Modrinth
+        uses: Kir-Antipov/mc-publish@v3
+        if: ${{ github.event_name == 'release' && startsWith(github.ref, 'refs/tags/') && env.MODRINTH_TOKEN != '' && env.MODRINTH_PROJECT_ID_VELOCITY != '' }}
+        with:
+          modrinth-id: ${{ env.MODRINTH_PROJECT_ID_VELOCITY }}
+          modrinth-token: ${{ env.MODRINTH_TOKEN }}
+          files: output/${{ needs.prepare.outputs.name }}-Velocity-${{ needs.prepare.outputs.version }}.jar
+          name: ModularVanish ${{ needs.prepare.outputs.version }}
+          version: ${{ needs.prepare.outputs.version }}
+          version-type: release
+          loaders: velocity
+          game-versions: |
+            1.21.11
+            26.4
+            26.3
+            26.2
+            26.1.2
+            26.1.1
+            26.1
+          changelog: |
+            **More information**: https://github.com/${{ github.repository }}/releases/tag/${{ needs.prepare.outputs.release-tag }}
 
       - name: Upload distribution artifacts
         uses: actions/upload-artifact@v7

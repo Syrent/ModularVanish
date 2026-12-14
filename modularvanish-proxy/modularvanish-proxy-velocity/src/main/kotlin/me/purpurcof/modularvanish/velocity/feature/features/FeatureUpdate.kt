@@ -85,13 +85,15 @@ class FeatureUpdate(
             if (!isActive()) return@run
             log("Checking for updates...")
             HangarUtils.getLatestRelease().whenComplete { latestRelease, releaseError ->
-                releaseError?.printStackTrace()
+                // A fork is not published on Hangar, so a failed check is expected and
+                // must not dump a stack trace into the console.
+                releaseError?.let { error -> log("Release check skipped: ${error.message}") }
 
                 log("Checked latest release")
                 this.latestRelease = latestRelease
 
                 HangarUtils.getLatestSnapshot().whenComplete { latestSnapshot, snapshotError ->
-                    snapshotError?.printStackTrace()
+                    snapshotError?.let { error -> log("Snapshot check skipped: ${error.message}") }
 
                     log("Checked latest snapshot")
                     this.latestSnapshot = latestSnapshot

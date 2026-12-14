@@ -34,7 +34,7 @@ import me.purpurcof.modularvanish.velocity.feature.features.prevent.FeaturePreve
 
 class VelocityPlatform :
     Platform(
-        "bukkit",
+        "velocity",
         "modularvanish",
         java.util.logging.Logger.getLogger("modularvanish"),
         VelocityRuntime.dataDirectory.toFile(),

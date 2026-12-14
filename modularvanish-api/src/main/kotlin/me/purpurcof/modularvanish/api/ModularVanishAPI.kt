@@ -19,9 +19,11 @@
  */
 package me.purpurcof.modularvanish.api
 
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.future.asCompletableFuture
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import me.purpurcof.modularvanish.api.cache.CacheService
 import me.purpurcof.modularvanish.api.cache.MemoryCacheService
 import me.purpurcof.modularvanish.api.feature.DefaultFeatureRegistry
@@ -203,9 +205,24 @@ object ModularVanishAPI : LifecycleVanishAPI {
 
     override fun shutdown() {
         runBlocking {
-            messagingService.shutdown().await()
-            cacheService.clear().await()
-            database.disconnect().await()
+            val result = runCatching {
+                // A hung Redis/SQL host must not keep the server shutdown blocked
+                // forever, so the whole teardown is bounded.
+                withTimeout(SHUTDOWN_TIMEOUT_MILLIS) {
+                    messagingService.shutdown().await()
+                    cacheService.clear().await()
+                    database.disconnect().await()
+                }
+            }
+            result.exceptionOrNull()?.let { error ->
+                if (error is TimeoutCancellationException) {
+                    Platform.get().logger.warning(
+                        "ModularVanish shutdown did not finish within $SHUTDOWN_TIMEOUT_MILLIS ms; some storage connections may stay open",
+                    )
+                } else {
+                    throw error
+                }
+            }
         }
         initialized = false
     }
@@ -245,4 +262,6 @@ object ModularVanishAPI : LifecycleVanishAPI {
      */
     @JvmStatic
     fun get(): ModularVanishAPI = this
+
+    private const val SHUTDOWN_TIMEOUT_MILLIS = 10_000L
 }

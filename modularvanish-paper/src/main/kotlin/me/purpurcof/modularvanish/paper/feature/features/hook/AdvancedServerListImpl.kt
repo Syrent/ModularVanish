@@ -73,7 +73,7 @@ class AdvancedServerListImpl : PlaceholderProvider("modularvanish") {
                     onlinePlayers.count { onlinePlayer -> onlinePlayer.name !in vanishedOnlineUserNames }.toString()
 
                 type.equals("total", true) ->
-                    ModularVanishAPI.get().getCacheService().getUsers().values.count { user -> user.username !in vanishedOnlineUserNames }.toString()
+                    ModularVanishAPI.get().getCacheService().getUsers().values.count { user -> user.isOnline && user.username !in vanishedOnlineUserNames }.toString()
 
                 else ->
                     VanishAPI.get().getCacheService().getUsers().getByServer(type).count { it.isOnline && it.username !in vanishedOnlineUserNames }.toString()

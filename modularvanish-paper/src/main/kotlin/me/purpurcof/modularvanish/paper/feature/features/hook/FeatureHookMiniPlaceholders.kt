@@ -108,7 +108,7 @@ private class MiniPlaceholdersHookImpl(val feature: FeatureHookMiniPlaceholders)
                     if (!Settings.get().general.proxyMode) {
                         "PROXY_MODE IS NOT ENABLED!"
                     } else {
-                        VanishAPI.get().getCacheService().getUsers().values.filter { !vanishedOnlineUsers.map { vanishUser -> vanishUser.username }.contains(it.username) }.size.toString()
+                        VanishAPI.get().getCacheService().getUsers().values.filter { it.isOnline && !vanishedOnlineUsers.map { vanishUser -> vanishUser.username }.contains(it.username) }.size.toString()
                     }
                 }
 
@@ -116,7 +116,7 @@ private class MiniPlaceholdersHookImpl(val feature: FeatureHookMiniPlaceholders)
                     if (!Settings.get().general.proxyMode) {
                         "PROXY_MODE IS NOT ENABLED!"
                     } else {
-                        VanishAPI.get().getCacheService().getUsers().values.filter { it.serverId == serverName && !vanishedOnlineUsers.map { vanishUser -> vanishUser.username }.contains(it.username) }.size.toString()
+                        VanishAPI.get().getCacheService().getUsers().values.filter { it.isOnline && it.serverId == serverName && !vanishedOnlineUsers.map { vanishUser -> vanishUser.username }.contains(it.username) }.size.toString()
                     }
                 }
             }

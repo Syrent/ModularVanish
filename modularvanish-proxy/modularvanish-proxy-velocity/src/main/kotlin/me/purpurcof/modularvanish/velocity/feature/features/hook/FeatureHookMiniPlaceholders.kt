@@ -102,11 +102,11 @@ private class MiniPlaceholdersHookImpl(val feature: FeatureHookMiniPlaceholders)
                 }
 
                 "total" -> {
-                    VanishAPI.get().getCacheService().getUsers().values.count { it.username !in vanishedOnlineNames }.toString()
+                    VanishAPI.get().getCacheService().getUsers().values.count { it.isOnline && it.username !in vanishedOnlineNames }.toString()
                 }
 
                 else -> {
-                    VanishAPI.get().getCacheService().getUsers().values.count { it.serverId == serverName && it.username !in vanishedOnlineNames }.toString()
+                    VanishAPI.get().getCacheService().getUsers().values.count { it.isOnline && it.serverId == serverName && it.username !in vanishedOnlineNames }.toString()
                 }
             }
 

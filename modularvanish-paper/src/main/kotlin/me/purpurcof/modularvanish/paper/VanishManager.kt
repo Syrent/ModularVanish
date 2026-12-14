@@ -71,6 +71,9 @@ object VanishManager : Listener {
                 ?: return@launch
             user.isOnline = false
             user.save()
+            // The user cache only tracks online players; keeping the entry would make
+            // online counters grow with every player who joined this session.
+            VanishAPI.get().getCacheService().getUsers().remove(player.uniqueId)
         }
     }
 

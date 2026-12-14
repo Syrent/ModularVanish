@@ -132,10 +132,10 @@ private class HookPlaceholderAPI : PlaceholderExpansion() {
                     onlinePlayers.count { onlinePlayer -> onlinePlayer.name !in vanishedOnlineNames }.toString()
 
                 type.equals("total", true) ->
-                    cache.getUsers().values.count { it.username !in vanishedOnlineNames }.toString()
+                    cache.getUsers().values.count { it.isOnline && it.username !in vanishedOnlineNames }.toString()
 
                 else ->
-                    cache.getUsers().getByServer(type).count { it.username !in vanishedOnlineNames }.toString()
+                    cache.getUsers().getByServer(type).count { it.isOnline && it.username !in vanishedOnlineNames }.toString()
             }
         }
 

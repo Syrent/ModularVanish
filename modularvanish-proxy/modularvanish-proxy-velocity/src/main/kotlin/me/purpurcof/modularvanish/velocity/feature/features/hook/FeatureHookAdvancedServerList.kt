@@ -92,10 +92,10 @@ private class AdvancedServerListImpl : PlaceholderProvider("modularvanish") {
 
             return when {
                 type.equals("total", true) ->
-                    cache.getUsers().values.count { it.username !in vanishedOnlineNames }.toString()
+                    cache.getUsers().values.count { it.isOnline && it.username !in vanishedOnlineNames }.toString()
 
                 else ->
-                    cache.getUsers().values.count { it.serverId.equals(type, ignoreCase = true) && it.username !in vanishedOnlineNames }.toString()
+                    cache.getUsers().values.count { it.isOnline && it.serverId.equals(type, ignoreCase = true) && it.username !in vanishedOnlineNames }.toString()
             }
         }
 

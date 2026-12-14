@@ -104,6 +104,10 @@ object VanishManager {
                 knownStates[user.uniqueId] = false
             }
             VanishAPI.get().getDatabase().removeUser(player.uniqueId).await()
+            // removeUser() deletes the rows, so the cached copies must go as well.
+            val cache = VanishAPI.get().getCacheService()
+            cache.getUsers().remove(player.uniqueId)
+            cache.getVanishUsers().remove(player.uniqueId)
         }
     }
 }

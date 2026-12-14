@@ -135,9 +135,6 @@ class ModularVanishPlugin @Inject constructor(
         runCatching { VanishAPI.shutdown() }.onFailure {
             logger.error("Failed to shut down ModularVanish API cleanly", it)
         }
-        runCatching { Platform.get().unregisterBlocking() }.onFailure {
-            logger.error("Failed to unregister ModularVanish platform cleanly", it)
-        }
         CommandApiLifecycle.disable()
     }
 

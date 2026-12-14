@@ -44,15 +44,19 @@ class FeatureRideEntity(
     @Transient override val id = "ride_entity"
     override var enabled: Boolean = true
 
-    @EventHandler(priority = EventPriority.HIGHEST)
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     private fun removeVanishedPassengerOnEnter(event: PlayerInteractEntityEvent) {
         if (!leaveVehicleWhenOthersEnter) return
         val targetEntity = event.rightClicked
+        // Only an attempt to board the vehicle matters. Feeding, naming or leashing
+        // it (and a click from a passenger) must not eject vanished players.
+        if (event.player.vehicle === targetEntity) return
         val vanishedPassengers = targetEntity.passengers
             .filterIsInstance<Player>()
+            .filter { player -> player.uniqueId != event.player.uniqueId }
             .mapNotNull { player -> player.cachedVanishUser() }
-            .filter { it.isVanished }
-            .mapNotNull { it.bukkitAdapt().player() }
+            .filter { user -> user.isVanished && isActive(user) }
+            .mapNotNull { user -> user.bukkitAdapt().player() }
         for (vanishedPassenger in vanishedPassengers) {
             onEntity(vanishedPassenger) { vanishedPassenger.leaveVehicle() }
             vanishedPassenger.sendPrefixComponent(exitMessage)

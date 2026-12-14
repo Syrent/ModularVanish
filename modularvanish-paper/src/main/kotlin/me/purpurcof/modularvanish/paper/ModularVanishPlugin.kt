@@ -108,22 +108,6 @@ class ModularVanishPlugin : JavaPlugin() {
                 }
             }
         }
-
-        /*
-        if (Settings.get().general.bstats) {
-            Metrics(this, 23914).apply {
-                this.addCustomChart(Metrics.SingleLineChart("vanished") {
-                    VanishAPI.get().getDatabase().getVanishUsersBlocking().filter { it.isVanished }.size
-                })
-                this.addCustomChart(Metrics.SimplePie("proxied") {
-                    if (Settings.get().general.proxyMode) "On Proxy" else "No Proxy"
-                })
-                this.addCustomChart(Metrics.SimplePie("database_method") {
-                    StorageConfig.get().method.name
-                })
-            }
-        }
-         */
     }
 
     override fun onDisable() {

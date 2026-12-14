@@ -41,7 +41,6 @@ class SettingsTest {
 
         assertEquals(LanguageConfig.Language.EN_US.id, general.language)
         assertTrue(general.includePrefixInMessages)
-        assertTrue(general.bstats)
         assertFalse(general.proxyMode)
         assertTrue(general.serverId.startsWith("${Platform.get().id}-"))
     }

@@ -49,8 +49,6 @@ class Settings(
         val language: String = LanguageConfig.Language.EN_US.id,
         @YamlComment("Whether to include prefix in messages, can be found in the language file.")
         val includePrefixInMessages: Boolean = true,
-        @YamlComment("Enable or disable bStats metrics")
-        val bstats: Boolean = true,
         @YamlComment(
             "If you want to synchronize the vanish status of players across multiple servers, enable this.",
             "You will also need to install the ModularVanish proxy plugin on your proxy server.",

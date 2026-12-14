@@ -26,7 +26,6 @@ import kotlinx.serialization.Transient
 import me.purpurcof.modularvanish.api.VanishAPI
 import me.purpurcof.modularvanish.api.feature.RegisteredFeature
 import me.purpurcof.modularvanish.paper.api.ModularVanishPaperAPI.Companion.cachedVanishUser
-import me.purpurcof.modularvanish.paper.api.PaperVanishUser.Companion.bukkitAdapt
 import me.purpurcof.modularvanish.paper.feature.HookFeature
 import net.citizensnpcs.api.ai.speech.SpeechContext
 import net.citizensnpcs.api.ai.speech.event.NPCSpeechEvent
@@ -74,8 +73,10 @@ private class CitizensHookImpl(val feature: FeatureHookCitizens) : Listener {
     }
 
     private fun checkContext(context: SpeechContext): Boolean {
-        val contains = VanishAPI.get().getCacheService().getVanishUsers().getVanished().filter { it.isOnline }.mapNotNull { it.bukkitAdapt().player() }.any { context.message.contains(it.name) }
-        if (contains) return false
+        val vanishedNames = VanishAPI.get().getCacheService().getVanishUsers().getVanished()
+            .filter { it.isOnline }
+            .map { it.username }
+        if (vanishedNames.any { name -> mentions(context.message, name) }) return false
 
         val iterator = context.iterator()
         while (iterator.hasNext()) {
@@ -88,5 +89,15 @@ private class CitizensHookImpl(val feature: FeatureHookCitizens) : Listener {
         }
 
         return context.hasRecipients()
+    }
+
+    /**
+     * Matches the whole name, so a vanished `Alex` no longer cancels NPC speech
+     * that merely mentions a place such as `Alexandria`.
+     */
+    private fun mentions(message: String, name: String): Boolean {
+        if (name.isBlank()) return false
+        return Regex("(?<![\\p{L}\\p{N}_])${Regex.escape(name)}(?![\\p{L}\\p{N}_])", RegexOption.IGNORE_CASE)
+            .containsMatchIn(message)
     }
 }

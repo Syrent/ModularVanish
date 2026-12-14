@@ -62,7 +62,7 @@ object PaperPackets {
 
     private val singleEnumSet by lazy { EnumSet::class.java.getMethod("of", Enum::class.java) }
 
-    private var warned = false
+    private var lastWarningAt = 0L
 
     /**
      * Makes [viewer] see [target] with the given [gameMode] in the tab list, without
@@ -92,12 +92,18 @@ object PaperPackets {
             }
             send.invoke(connection, packet)
         }.onFailure { throwable ->
-            if (!warned) {
-                warned = true
+            // Each call keeps trying: a failure can be transient (an early call during
+            // startup), so it must not disable the spoof until restart. Only the log
+            // line is rate-limited.
+            val now = System.currentTimeMillis()
+            if (now - lastWarningAt >= WARNING_INTERVAL_MILLIS) {
+                lastWarningAt = now
                 PaperRuntime.warn(
                     "Failed to send the tab-list game mode packet. Vanished players may not appear as spectators: ${throwable.message}",
                 )
             }
         }
     }
+
+    private const val WARNING_INTERVAL_MILLIS = 5 * 60 * 1000L
 }

@@ -89,7 +89,23 @@ class Settings(
 
         @JvmStatic
         fun reload() {
-            config = fromConfig() ?: defaultConfig()
+            val loaded = fromConfig() ?: defaultConfig()
+            // The first start may generate the id before the platform is known
+            // (Paper reads Settings while building its Platform). Replace such a
+            // placeholder with an id that names the real platform.
+            config = if (isPlaceholderServerId(loaded.general.serverId)) {
+                Settings(
+                    loaded.general.copy(serverId = "${Platform.get().id}-${UUID.randomUUID()}"),
+                    loaded.vanishCommand,
+                ).also { it.save() }
+            } else {
+                loaded
+            }
+        }
+
+        private fun isPlaceholderServerId(serverId: String): Boolean {
+            val suffix = serverId.removePrefix("modularvanish-")
+            return suffix != serverId && runCatching { UUID.fromString(suffix) }.isSuccess
         }
 
         @JvmStatic

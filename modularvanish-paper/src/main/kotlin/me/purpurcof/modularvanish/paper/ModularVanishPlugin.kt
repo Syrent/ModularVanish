@@ -67,6 +67,7 @@ class ModularVanishPlugin : JavaPlugin() {
         }
 
         Settings.reload()
+        Platform.get().serverId = Settings.get().general.serverId
         val proxyMode = Settings.get().general.proxyMode
 
         // Database, DDL and messaging setup can take seconds or time out entirely when

@@ -28,7 +28,6 @@ import me.purpurcof.modularvanish.api.feature.Feature
 import me.purpurcof.modularvanish.internal.paper.plugin
 import me.purpurcof.modularvanish.internal.paper.pluginDirectory
 import me.purpurcof.modularvanish.paper.api.PaperPlatformAdapter
-import me.purpurcof.modularvanish.paper.config.Settings
 import me.purpurcof.modularvanish.paper.feature.features.FeatureActionbar
 import me.purpurcof.modularvanish.paper.feature.features.FeatureBossBar
 import me.purpurcof.modularvanish.paper.feature.features.FeatureEffect
@@ -69,7 +68,9 @@ class PaperPlatform :
         plugin.name,
         plugin.logger,
         pluginDirectory,
-        Settings.get().general.serverId,
+        // Assigned from Settings after the platform is registered; reading
+        // Settings here would run before the platform id is known.
+        "",
         PaperPlatformAdapter,
         SerializersModule {
             fun PolymorphicModuleBuilder<Feature>.registerProjectSubclasses() {

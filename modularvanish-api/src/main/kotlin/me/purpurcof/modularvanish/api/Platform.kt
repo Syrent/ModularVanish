@@ -25,6 +25,7 @@ import kotlinx.serialization.modules.SerializersModule
 import me.purpurcof.modularvanish.api.feature.RegisteredFeatureHandler
 import me.purpurcof.modularvanish.internal.core.configuration.Config
 import java.io.File
+import java.util.logging.Level
 import java.util.logging.Logger
 
 open class Platform(
@@ -78,12 +79,15 @@ open class Platform(
         fun setAndRegister(platform: Platform): Boolean {
             setPlatform(platform)
 
-            Config.registerSerializersModule(platform.serializers)
-
-            platform.registerBlocking()
-
-            register()
-            return true
+            // Serializer or feature registration can fail; the caller relies on the
+            // return value to stop a half-initialized plugin.
+            return runCatching {
+                Config.registerSerializersModule(platform.serializers)
+                platform.registerBlocking()
+                register()
+            }.onFailure { error ->
+                platform.logger.log(Level.SEVERE, "Failed to register the ModularVanish platform ${platform.id}", error)
+            }.isSuccess
         }
 
         @JvmStatic

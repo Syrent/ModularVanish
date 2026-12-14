@@ -25,7 +25,6 @@ import dev.jorel.commandapi.StringTooltip
 import dev.jorel.commandapi.arguments.CustomArgument
 import dev.jorel.commandapi.arguments.StringArgument
 import kotlinx.serialization.KSerializer
-import me.purpurcof.modularvanish.api.feature.Configurable
 import me.purpurcof.modularvanish.api.feature.Feature
 import me.purpurcof.modularvanish.api.feature.Features
 import me.purpurcof.modularvanish.internal.paper.command.suggestTooltip
@@ -52,11 +51,10 @@ class FeatureArgumentParser(
     }
 
     private fun featureDescription(feature: Feature): String? {
+        val fields = configurableFields(feature)
+        if (fields.isEmpty()) return null
         val comments = commentsByField(feature)
-        return feature::class.java.declaredFields
-            .asSequence()
-            .filter { it.isAnnotationPresent(Configurable::class.java) }
-            .firstNotNullOfOrNull { comments[it.name] }
+        return fields.firstNotNullOfOrNull { comments[it.name] }
     }
 
     private fun commentsByField(feature: Feature): Map<String, String> {

@@ -25,7 +25,6 @@ import dev.jorel.commandapi.StringTooltip
 import dev.jorel.commandapi.arguments.CustomArgument
 import dev.jorel.commandapi.arguments.StringArgument
 import kotlinx.serialization.KSerializer
-import me.purpurcof.modularvanish.api.feature.Configurable
 import me.purpurcof.modularvanish.api.feature.Feature
 import me.purpurcof.modularvanish.internal.paper.command.suggestTooltip
 import java.lang.reflect.Field
@@ -66,9 +65,6 @@ class FeatureOptionArgumentParser(
             }
         }
     }
-
-    private fun configurableFields(feature: Feature): List<Field> = feature::class.java.declaredFields
-        .filter { it.isAnnotationPresent(Configurable::class.java) }
 
     private fun commentsByField(feature: Feature): Map<String, String> {
         return commentsCache.computeIfAbsent(feature::class.java) { featureClass ->

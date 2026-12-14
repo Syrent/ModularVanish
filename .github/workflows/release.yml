@@ -106,7 +106,7 @@ jobs:
 
       - name: Publish Paper to Modrinth
         uses: Kir-Antipov/mc-publish@v3
-        if: ${{ github.event_name == 'release' && startsWith(github.ref, 'refs/tags/') && env.MODRINTH_TOKEN != '' && env.MODRINTH_PROJECT_ID_PAPER != '' }}
+        if: ${{ env.MODRINTH_TOKEN != '' && env.MODRINTH_PROJECT_ID_PAPER != '' }}
         with:
           modrinth-id: ${{ env.MODRINTH_PROJECT_ID_PAPER }}
           modrinth-token: ${{ env.MODRINTH_TOKEN }}
@@ -128,7 +128,7 @@ jobs:
 
       - name: Publish Velocity to Modrinth
         uses: Kir-Antipov/mc-publish@v3
-        if: ${{ github.event_name == 'release' && startsWith(github.ref, 'refs/tags/') && env.MODRINTH_TOKEN != '' && env.MODRINTH_PROJECT_ID_VELOCITY != '' }}
+        if: ${{ env.MODRINTH_TOKEN != '' && env.MODRINTH_PROJECT_ID_VELOCITY != '' }}
         with:
           modrinth-id: ${{ env.MODRINTH_PROJECT_ID_VELOCITY }}
           modrinth-token: ${{ env.MODRINTH_TOKEN }}

@@ -19,6 +19,7 @@
  */
 package me.purpurcof.modularvanish.paper
 
+import dev.faststats.ErrorTracker
 import dev.faststats.FastStatsContext
 import dev.faststats.bukkit.FastStatsBukkit
 import kotlinx.coroutines.CancellationException
@@ -51,6 +52,7 @@ import java.util.logging.Level
 class ModularVanishPlugin : JavaPlugin() {
 
     private var fastStats: FastStatsContext? = null
+    private var errorTracker: ErrorTracker? = null
 
     @Volatile
     private var initialization: CompletableFuture<Boolean>? = null
@@ -61,8 +63,11 @@ class ModularVanishPlugin : JavaPlugin() {
     }
 
     override fun onEnable() {
+        val tracker = ErrorTracker.contextAware()
+        errorTracker = tracker
         fastStats = FastStatsBukkit.builder(this)
             .metrics { factory -> factory.create() }
+            .errorTrackerService(tracker)
             .build()
         fastStats?.ready()
 
@@ -128,6 +133,9 @@ class ModularVanishPlugin : JavaPlugin() {
         runCatching { fastStats?.shutdown() }.onFailure {
             logger.log(Level.SEVERE, "Failed to shut down FastStats", it)
         }
+        // Detaching restores the server's uncaught exception handler, so a disabled
+        // plugin stops tracking and does not leak its class loader after a reload.
+        errorTracker?.detachErrorContext()
         // A slow initialization may still be running when the server shuts down.
         initialization?.let { future ->
             runCatching { future.join() }.onFailure {

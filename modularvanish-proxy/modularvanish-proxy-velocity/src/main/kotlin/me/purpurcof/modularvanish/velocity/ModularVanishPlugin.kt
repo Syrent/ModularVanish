@@ -26,6 +26,7 @@ import com.velocitypowered.api.event.proxy.ProxyInitializeEvent
 import com.velocitypowered.api.event.proxy.ProxyShutdownEvent
 import com.velocitypowered.api.plugin.annotation.DataDirectory
 import com.velocitypowered.api.proxy.ProxyServer
+import dev.faststats.ErrorTracker
 import dev.faststats.FastStatsContext
 import dev.faststats.velocity.FastStatsVelocity
 import kotlinx.coroutines.CancellationException
@@ -55,8 +56,11 @@ class ModularVanishPlugin @Inject constructor(
     fastStats: FastStatsVelocity,
 ) {
 
+    private val errorTracker: ErrorTracker = ErrorTracker.contextAware()
+
     private val fastStatsContext: FastStatsContext = fastStats.builder()
         .metrics { factory -> factory.create() }
+        .errorTrackerService(errorTracker)
         .build()
 
     @Inject
@@ -128,6 +132,9 @@ class ModularVanishPlugin @Inject constructor(
         runCatching { fastStatsContext.shutdown() }.onFailure {
             logger.error("Failed to shut down FastStats", it)
         }
+        // Detaching restores the proxy's uncaught exception handler, so a disabled
+        // plugin stops tracking and does not leak its class loader after a reload.
+        errorTracker.detachErrorContext()
         // A slow initialization may still be running when the proxy shuts down.
         initialization?.let { future ->
             runCatching { future.join() }.onFailure {

@@ -27,9 +27,11 @@ import me.purpurcof.modularvanish.api.feature.RegisteredFeature
 import me.purpurcof.modularvanish.api.feature.category.FeatureCategories
 import me.purpurcof.modularvanish.internal.paper.PaperRuntime
 import me.purpurcof.modularvanish.internal.paper.hasPlugin
+import me.purpurcof.modularvanish.internal.paper.onlinePlayers
 import me.purpurcof.modularvanish.paper.api.event.PaperUserUnVanishEvent
 import me.purpurcof.modularvanish.paper.api.event.PaperUserVanishEvent
 import me.purpurcof.modularvanish.paper.feature.ListenedFeature
+import org.bukkit.entity.Player
 import org.bukkit.event.EventHandler
 import org.bukkit.scoreboard.Team
 
@@ -68,19 +70,27 @@ class FeaturePreventPush : ListenedFeature() {
     @EventHandler
     private fun onUnVanish(event: PaperUserUnVanishEvent) {
         if (event.isCancelled) return
-        val user = event.user
-        if (!isActive(user)) return
-        val player = user.player() ?: return
-        /* Make sure the player has `Vanished` team before removing it. Prevents 1.21 players to get kicked with ISE:
-        java.lang.IllegalStateException: Player is either on another team or not on any team. Cannot remove from team 'Vanished'.*/
-        val teams = player.scoreboard.teams
-        if (teams.find { it.name == "Vanished" } == null) return
-
+        val player = event.user.player() ?: return
+        // Cleanup must not depend on isActive(): disabling the feature (or the
+        // per-user toggle) used to leave the player in the Vanished team forever.
         if (hasPlugin("eGlow")) {
-            PaperRuntime.warn("tried to remove vanished team for user ${user.username} but $id feature is not compatible with eGlow. disable $id feature to remove the warning.")
+            PaperRuntime.warn("tried to remove vanished team for user ${event.user.username} but $id feature is not compatible with eGlow. disable $id feature to remove the warning.")
             return
         }
+        removeFromVanishedTeam(player)
+    }
 
+    override fun disable(reload: Boolean) {
+        for (player in onlinePlayers) {
+            removeFromVanishedTeam(player)
+        }
+        super.disable(reload)
+    }
+
+    private fun removeFromVanishedTeam(player: Player) {
+        /* Make sure the player has `Vanished` team before removing it. Prevents 1.21 players to get kicked with ISE:
+        java.lang.IllegalStateException: Player is either on another team or not on any team. Cannot remove from team 'Vanished'.*/
+        if (player.scoreboard.teams.none { it.name == "Vanished" }) return
         player.scoreboard.getTeam("Vanished")?.removeEntry(player.name)
     }
 }

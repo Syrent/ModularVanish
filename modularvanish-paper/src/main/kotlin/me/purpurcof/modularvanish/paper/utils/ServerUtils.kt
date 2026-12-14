@@ -51,7 +51,8 @@ object ServerUtils {
     fun getHealthReport(): HealthReport {
         val features = Features.features()
         val vanished = VanishAPI.get().getCacheService().getVanishUsers().values.count { user -> user.isVanished && user.isOnline }
-        val database = StorageConfig.get().method
+        val databaseTypes = VanishAPI.get().getDatabase().types
+        val usesSql = DatabaseType.SQL in databaseTypes
 
         return HealthReport(
             serverId = Platform.get().serverId,
@@ -64,8 +65,8 @@ object ServerUtils {
             // them as enabled made every setup report a healthy 30/30.
             featuresEnabled = features.count { feature -> feature.isActive() },
             featuresTotal = features.size,
-            database = database.name,
-            sqlMethod = if (database == DatabaseType.SQL) StorageConfig.get().sql.method.name else "",
+            database = databaseTypes.sortedBy { it.name }.joinToString("+") { it.name }.ifEmpty { "unknown" },
+            sqlMethod = if (usesSql) StorageConfig.get().sql.method.name else "",
             proxyMode = Settings.get().general.proxyMode,
             messaging = HealthService.messagingStatus(),
             uptimeMillis = HealthService.uptimeMillis(),

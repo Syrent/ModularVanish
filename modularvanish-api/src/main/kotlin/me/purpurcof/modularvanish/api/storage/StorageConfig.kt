@@ -30,12 +30,11 @@ import java.io.File
 @Serializable
 class StorageConfig(
     val transactionThreadCount: Int = 5,
-    @YamlComment("Configuration for the database, including method, SQL, Redis, and caching options.")
-    val method: DatabaseType = DatabaseType.SQL,
     @YamlComment("Configuration for SQL database")
     val sql: SQLConfig = SQLConfig(),
     @YamlComment("Configuration for Redis database")
     val redis: RedisConfig = RedisConfig(),
+    @YamlComment("The storage backend used for each kind of transaction. A backend is initialized only when at least one transaction type uses it.")
     val transactionTypes: MutableList<TransactionType> = TransactionTypes.entries.toMutableList(),
 ) {
 

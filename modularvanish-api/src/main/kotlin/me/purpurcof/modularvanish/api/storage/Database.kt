@@ -35,6 +35,9 @@ interface Database {
 
     var connected: Boolean
 
+    /** Backend kinds that are actually initialized behind this handle. */
+    val types: Set<DatabaseType> get() = emptySet()
+
     suspend fun initialize(): Deferred<Boolean>
 
     suspend fun connect(): Deferred<Boolean>

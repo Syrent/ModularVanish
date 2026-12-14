@@ -644,7 +644,7 @@ class ModularVanishCommand :
             "json",
             listOf(
                 ServerUtils.getServerData(
-                    mutableMapOf("database-type" to StorageConfig.get().method.toString()).apply {
+                    mutableMapOf("database-type" to VanishAPI.get().getDatabase().types.joinToString("+") { it.name }.ifEmpty { "unknown" }).apply {
                         putAll(otherKeys)
                     },
                 ),

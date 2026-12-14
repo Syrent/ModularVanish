@@ -25,6 +25,7 @@ import me.purpurcof.modularvanish.api.Platform
 import me.purpurcof.modularvanish.api.User
 import me.purpurcof.modularvanish.api.VanishUser
 import me.purpurcof.modularvanish.api.storage.Database
+import me.purpurcof.modularvanish.api.storage.DatabaseType
 import me.purpurcof.modularvanish.api.storage.StorageConfig
 import me.purpurcof.modularvanish.api.utils.Gson
 import me.purpurcof.modularvanish.internal.core.coroutine.dispatcher.AsyncDispatcher
@@ -45,6 +46,8 @@ class RedisDatabase(
     )
 
     override var connected = false
+
+    override val types = setOf(DatabaseType.REDIS)
 
     override val dispatcher = connection.dispatcher
 

@@ -29,6 +29,7 @@ import me.purpurcof.modularvanish.api.User
 import me.purpurcof.modularvanish.api.VanishOptions
 import me.purpurcof.modularvanish.api.VanishUser
 import me.purpurcof.modularvanish.api.storage.Database
+import me.purpurcof.modularvanish.api.storage.DatabaseType
 import me.purpurcof.modularvanish.api.storage.StorageConfig
 import me.purpurcof.modularvanish.internal.core.coroutine.dispatcher.AsyncDispatcher
 import me.purpurcof.modularvanish.internal.core.utils.CoroutineUtils
@@ -61,6 +62,8 @@ class SQLDatabase(
 ) : Database {
 
     override var connected = false
+
+    override val types = setOf(DatabaseType.SQL)
 
     override val dispatcher =
         AsyncDispatcher(

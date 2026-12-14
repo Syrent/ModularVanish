@@ -32,6 +32,8 @@ class TransactionDatabase : Database {
 
     override var connected = false
 
+    override val types: Set<DatabaseType> get() = databaseTypes.keys.toSet()
+
     override var dispatcher: AsyncDispatcher = newDispatcher()
         private set
 

@@ -30,25 +30,13 @@ import java.io.File
 @Serializable
 class StorageConfig(
     val transactionThreadCount: Int = 5,
+    @YamlComment("The storage backend. Available types: SQL, REDIS")
+    val type: DatabaseType = DatabaseType.SQL,
     @YamlComment("Configuration for SQL database")
     val sql: SQLConfig = SQLConfig(),
     @YamlComment("Configuration for Redis database")
     val redis: RedisConfig = RedisConfig(),
-    @YamlComment("The storage backend used for each kind of transaction. A backend is initialized only when at least one transaction type uses it.")
-    val transactionTypes: MutableList<TransactionType> = TransactionTypes.entries.toMutableList(),
 ) {
-
-    init {
-        // Make sure to add missing transaction types to configuration file
-        var addedNewType = false
-        for (missingType in TransactionTypes.entries.filter { !transactionTypes.contains(it) }) {
-            transactionTypes.add(missingType)
-            addedNewType = true
-        }
-        if (addedNewType) {
-            save()
-        }
-    }
 
     fun save() {
         Config.save(file, this)

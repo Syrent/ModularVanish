@@ -31,29 +31,29 @@ class StorageConfigTest {
     private val yaml = Config.yaml
 
     @Test
-    fun `ignores the removed storage method`() {
-        val config = yaml.decodeFromString<StorageConfig>("method: REDIS")
-
-        assertFalse(yaml.encodeToString(config).contains("method: \"REDIS\""))
-    }
-
-    @Test
-    fun `decodes the transaction types`() {
+    fun `ignores the removed transaction types`() {
         val config = yaml.decodeFromString<StorageConfig>(
             """
             transaction-types:
               - "USER"
-              - "VANISH_USER"
             """.trimIndent(),
         )
 
-        assertEquals(listOf(TransactionTypes.USER, TransactionTypes.VANISH_USER), config.transactionTypes)
+        assertEquals(DatabaseType.SQL, config.type)
+        assertFalse(yaml.encodeToString(config).contains("transaction-types"))
     }
 
     @Test
-    fun `defaults to every transaction type`() {
+    fun `decodes the storage backend`() {
+        val config = yaml.decodeFromString<StorageConfig>("type: REDIS")
+
+        assertEquals(DatabaseType.REDIS, config.type)
+    }
+
+    @Test
+    fun `defaults to SQL`() {
         val config = yaml.decodeFromString<StorageConfig>("transaction-thread-count: 5")
 
-        assertEquals(TransactionTypes.entries.toList(), config.transactionTypes)
+        assertEquals(DatabaseType.SQL, config.type)
     }
 }

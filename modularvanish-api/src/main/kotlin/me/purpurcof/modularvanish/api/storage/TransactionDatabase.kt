@@ -52,35 +52,23 @@ class TransactionDatabase : Database {
             dispatcher = newDispatcher()
         }
 
-        val transactionMethods = StorageConfig.get().transactionTypes.map { it.type }.distinct()
-        for (method in transactionMethods) {
+        val method = StorageConfig.get().type
+        databaseTypes[method] = try {
             when (method) {
-                DatabaseType.SQL -> {
-                    databaseTypes[DatabaseType.SQL] = try {
-                        SQLDatabase(StorageConfig.get()).also { sqlDatabase ->
-                            sqlDatabase.connect().await()
-                            sqlDatabase.initialize().await()
-                        }
-                    } catch (e: Exception) {
-                        databaseConnected = false
-                        logDatabaseError()
-                        throw e
-                    }
+                DatabaseType.SQL -> SQLDatabase(StorageConfig.get()).also { sqlDatabase ->
+                    sqlDatabase.connect().await()
+                    sqlDatabase.initialize().await()
                 }
 
-                DatabaseType.REDIS -> {
-                    databaseTypes[DatabaseType.REDIS] = try {
-                        RedisDatabase(StorageConfig.get()).also { redisDatabase ->
-                            redisDatabase.connect().await()
-                            redisDatabase.initialize().await()
-                        }
-                    } catch (e: Exception) {
-                        databaseConnected = false
-                        logDatabaseError()
-                        throw e
-                    }
+                DatabaseType.REDIS -> RedisDatabase(StorageConfig.get()).also { redisDatabase ->
+                    redisDatabase.connect().await()
+                    redisDatabase.initialize().await()
                 }
             }
+        } catch (e: Exception) {
+            databaseConnected = false
+            logDatabaseError()
+            throw e
         }
         connected = databaseTypes.values.all { it.connected }
         return CompletableDeferred(connected)
@@ -100,65 +88,29 @@ class TransactionDatabase : Database {
         return CompletableDeferred(connected)
     }
 
-    override suspend fun saveVanishUser(vanishUser: VanishUser): Deferred<Boolean> {
-        val database = database(TransactionTypes.VANISH_USER)
-        return database.saveVanishUser(vanishUser)
-    }
+    override suspend fun saveVanishUser(vanishUser: VanishUser): Deferred<Boolean> = database().saveVanishUser(vanishUser)
 
-    override suspend fun hasVanishUser(uniqueId: UUID): Deferred<Boolean> {
-        val database = database(TransactionTypes.VANISH_USER)
-        return database.hasVanishUser(uniqueId)
-    }
+    override suspend fun hasVanishUser(uniqueId: UUID): Deferred<Boolean> = database().hasVanishUser(uniqueId)
 
-    override suspend fun updateVanishUser(vanishUser: VanishUser): Deferred<Boolean> {
-        val database = database(TransactionTypes.VANISH_USER)
-        return database.updateVanishUser(vanishUser)
-    }
+    override suspend fun updateVanishUser(vanishUser: VanishUser): Deferred<Boolean> = database().updateVanishUser(vanishUser)
 
-    override suspend fun removeVanishUser(uniqueId: UUID): Deferred<Boolean> {
-        val database = database(TransactionTypes.VANISH_USER)
-        return database.removeVanishUser(uniqueId)
-    }
+    override suspend fun removeVanishUser(uniqueId: UUID): Deferred<Boolean> = database().removeVanishUser(uniqueId)
 
-    override suspend fun getVanishUser(uniqueId: UUID): Deferred<VanishUser?> {
-        val database = database(TransactionTypes.VANISH_USER)
-        return database.getVanishUser(uniqueId)
-    }
+    override suspend fun getVanishUser(uniqueId: UUID): Deferred<VanishUser?> = database().getVanishUser(uniqueId)
 
-    override suspend fun getVanishUsers(): Deferred<List<VanishUser>> {
-        val database = database(TransactionTypes.VANISH_USER)
-        return database.getVanishUsers()
-    }
+    override suspend fun getVanishUsers(): Deferred<List<VanishUser>> = database().getVanishUsers()
 
-    override suspend fun getUser(uniqueId: UUID): Deferred<User?> {
-        val database = database(TransactionTypes.USER)
-        return database.getUser(uniqueId)
-    }
+    override suspend fun getUser(uniqueId: UUID): Deferred<User?> = database().getUser(uniqueId)
 
-    override suspend fun getUsers(): Deferred<List<User>> {
-        val database = database(TransactionTypes.USER)
-        return database.getUsers()
-    }
+    override suspend fun getUsers(): Deferred<List<User>> = database().getUsers()
 
-    override suspend fun saveUser(user: User): Deferred<Boolean> {
-        val database = database(TransactionTypes.USER)
-        return database.saveUser(user)
-    }
+    override suspend fun saveUser(user: User): Deferred<Boolean> = database().saveUser(user)
 
-    override suspend fun hasUser(uniqueId: UUID): Deferred<Boolean> {
-        val database = database(TransactionTypes.USER)
-        return database.hasUser(uniqueId)
-    }
+    override suspend fun hasUser(uniqueId: UUID): Deferred<Boolean> = database().hasUser(uniqueId)
 
-    override suspend fun updateUser(user: User): Deferred<Boolean> {
-        val database = database(TransactionTypes.USER)
-        return database.updateUser(user)
-    }
+    override suspend fun updateUser(user: User): Deferred<Boolean> = database().updateUser(user)
 
-    override suspend fun removeUser(uniqueId: UUID): Deferred<Boolean> {
-        val database = database(TransactionTypes.USER)
-        return database.removeUser(uniqueId)
-    }
+    override suspend fun removeUser(uniqueId: UUID): Deferred<Boolean> = database().removeUser(uniqueId)
 
     override suspend fun purgeAllTables(): Deferred<Boolean> {
         val results = databaseTypes.values.map { database ->
@@ -181,15 +133,9 @@ class TransactionDatabase : Database {
         return CompletableDeferred(results.all { it })
     }
 
-    override suspend fun markUsersOffline(serverId: String): Deferred<Boolean> = database(TransactionTypes.USER).markUsersOffline(serverId)
+    override suspend fun markUsersOffline(serverId: String): Deferred<Boolean> = database().markUsersOffline(serverId)
 
-    fun database(method: DatabaseType): Database = databaseTypes[method] ?: let {
-        val (fallbackMethod, fallbackDatabase) = databaseTypes.entries.first()
-        Platform.get().logger.warning("Tried to get a database of type $method, but it was not initialized. falling back to $fallbackMethod database method.")
-        fallbackDatabase
-    }
-
-    fun database(transactionType: TransactionType): Database = database(transactionType.type)
+    fun database(): Database = databaseTypes.values.first()
 
     private fun logDatabaseError() {
         Platform.get().logger.severe("Database connection failed. Disabling the plugin...")

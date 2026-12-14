@@ -20,7 +20,6 @@
 package me.purpurcof.modularvanish.api
 
 import kotlinx.coroutines.TimeoutCancellationException
-import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.future.asCompletableFuture
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -39,6 +38,7 @@ import me.purpurcof.modularvanish.api.storage.Database
 import me.purpurcof.modularvanish.api.storage.StorageConfig
 import me.purpurcof.modularvanish.api.storage.TransactionDatabase
 import me.purpurcof.modularvanish.internal.core.utils.async
+import me.purpurcof.modularvanish.internal.core.utils.launch
 import java.util.*
 import java.util.concurrent.CompletableFuture
 
@@ -186,7 +186,15 @@ object ModularVanishAPI : LifecycleVanishAPI {
 
             for (user in database.getVanishUsers().await().filter { user -> user.serverId == Platform.get().serverId }) {
                 user.isOnline = false
-                user.saveAndSync().awaitAll()
+                user.save().await()
+                // Announcing the offline state is best effort: the other servers may still
+                // be starting up, and a missing acknowledgement must not block this server.
+                launch(database.dispatcher) {
+                    runCatching { user.sync().await() }
+                        .onFailure {
+                            Platform.get().logger.warning("Could not announce ${user.username} as offline: ${it.message}")
+                        }
+                }
             }
             database.markUsersOffline(Platform.get().serverId).await()
             initialized = true

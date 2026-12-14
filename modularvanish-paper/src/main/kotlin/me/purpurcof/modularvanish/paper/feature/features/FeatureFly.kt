@@ -27,11 +27,15 @@ import me.purpurcof.modularvanish.api.Permissions
 import me.purpurcof.modularvanish.api.feature.Configurable
 import me.purpurcof.modularvanish.api.feature.RegisteredFeature
 import me.purpurcof.modularvanish.internal.paper.onEntity
+import me.purpurcof.modularvanish.internal.paper.onlinePlayers
 import me.purpurcof.modularvanish.paper.api.event.PaperUserUnVanishEvent
 import me.purpurcof.modularvanish.paper.api.event.PaperUserVanishEvent
 import me.purpurcof.modularvanish.paper.config.language
 import me.purpurcof.modularvanish.paper.feature.ListenedFeature
 import org.bukkit.event.EventHandler
+import org.bukkit.event.player.PlayerQuitEvent
+import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 
 @RegisteredFeature
 @Serializable
@@ -44,17 +48,25 @@ class FeatureFly(
     @Transient override val id = "fly"
     override var enabled: Boolean = true
 
+    /**
+     * Players whose flight was enabled by this feature. Creative players and
+     * players flying because of another plugin are not tracked, so reappearing
+     * never removes a flight this feature did not grant.
+     */
+    @Transient
+    private val grantedFlight = ConcurrentHashMap.newKeySet<UUID>()
+
     @EventHandler
     private fun onVanish(event: PaperUserVanishEvent) {
         if (event.isCancelled) return
         val user = event.user
         if (!isActive(user)) return
-        if (user.hasPermission(Permissions.FLY)) {
-            user.player()?.let { player ->
-                onEntity(player) {
-                    player.allowFlight = true
-                    player.isFlying = true
-                }
+        if (!user.hasPermission(Permissions.FLY)) return
+        user.player()?.let { player ->
+            onEntity(player) {
+                if (!player.allowFlight) grantedFlight.add(player.uniqueId)
+                player.allowFlight = true
+                player.isFlying = true
             }
         }
     }
@@ -63,15 +75,31 @@ class FeatureFly(
     private fun onUnVanish(event: PaperUserUnVanishEvent) {
         if (event.isCancelled) return
         val user = event.user
-        if (!isActive(user)) return
-        if (!user.hasPermission(Permissions.FLY_KEEP_AFTER_REAPPEAR) && disableOnReappear) {
-            user.sendMessageWithPrefix(language.feature.flyDisabled)
-            user.player()?.let { player ->
-                onEntity(player) {
-                    player.allowFlight = false
-                    player.isFlying = false
-                }
+        val player = user.player() ?: return
+        onEntity(player) {
+            if (!grantedFlight.remove(player.uniqueId)) return@onEntity
+            if (disableOnReappear && !user.hasPermission(Permissions.FLY_KEEP_AFTER_REAPPEAR)) {
+                player.isFlying = false
+                player.allowFlight = false
+                user.sendMessageWithPrefix(language.feature.flyDisabled)
             }
         }
+    }
+
+    @EventHandler
+    private fun onQuit(event: PlayerQuitEvent) {
+        grantedFlight.remove(event.player.uniqueId)
+    }
+
+    override fun disable(reload: Boolean) {
+        for (player in onlinePlayers) {
+            if (!grantedFlight.remove(player.uniqueId)) continue
+            onEntity(player) {
+                player.isFlying = false
+                player.allowFlight = false
+            }
+        }
+        grantedFlight.clear()
+        super.disable(reload)
     }
 }

@@ -105,6 +105,31 @@ jobs:
             output/${{ needs.prepare.outputs.name }}-Paper-${{ needs.prepare.outputs.version }}.jar
             output/${{ needs.prepare.outputs.name }}-Velocity-${{ needs.prepare.outputs.version }}.jar
 
+      - name: Remove existing Modrinth versions
+        if: ${{ env.MODRINTH_TOKEN != '' }}
+        shell: bash
+        env:
+          PROJECT_VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          set -uo pipefail
+          for project in "$MODRINTH_PROJECT_ID_PAPER" "$MODRINTH_PROJECT_ID_VELOCITY"; do
+            if [ -z "$project" ]; then
+              continue
+            fi
+            if ! versions=$(curl -fsS -H "Authorization: $MODRINTH_TOKEN" \
+              "https://api.modrinth.com/v2/project/$project/version"); then
+              echo "::warning::Could not list Modrinth versions of project $project"
+              continue
+            fi
+            for version in $(echo "$versions" | jq -r --arg number "$PROJECT_VERSION" \
+              '.[] | select(.version_number == $number) | .id'); do
+              echo "Removing Modrinth version $version ($PROJECT_VERSION) of project $project"
+              curl -fsS -X DELETE -H "Authorization: $MODRINTH_TOKEN" \
+                "https://api.modrinth.com/v2/version/$version" ||
+                echo "::warning::Could not remove Modrinth version $version"
+            done
+          done
+
       - name: Publish Paper to Modrinth
         uses: Kir-Antipov/mc-publish@v3
         if: ${{ env.MODRINTH_TOKEN != '' && env.MODRINTH_PROJECT_ID_PAPER != '' }}

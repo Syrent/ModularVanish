@@ -22,6 +22,7 @@ package me.purpurcof.modularvanish.api.utils
 import com.google.gson.Gson
 import com.google.gson.annotations.SerializedName
 import java.io.BufferedReader
+import java.io.IOException
 import java.io.InputStreamReader
 import java.net.HttpURLConnection
 import java.net.URL
@@ -38,32 +39,50 @@ object HangarUtils {
         val future = CompletableFuture<VersionInfo>()
 
         CompletableFuture.runAsync {
-            val url = URL(urlString)
-            val connection = url.openConnection() as HttpURLConnection
-            connection.requestMethod = "GET"
-            connection.setRequestProperty("User-Agent", USER_AGENT)
-            connection.setRequestProperty("Accept", "text/plain")
+            try {
+                // latestrelease answers with a plain version string, so a missing
+                // body is an error and must not turn into a request for ".../null".
+                val version = request(urlString, "text/plain").use { it.readLine() }
+                    ?.takeIf { it.isNotBlank() }
+                    ?: throw IOException("Hangar returned no version for $urlString")
 
-            val version = BufferedReader(InputStreamReader(connection.inputStream)).use { it.readLine() }
+                val versionUrl = "$HANGAR_API_URL/$version"
+                val versionInfo = request(versionUrl, "application/json").use { reader ->
+                    gson.fromJson(reader, VersionInfo::class.java)
+                        ?: throw IOException("Hangar returned no payload for $versionUrl")
+                }
 
-            val versionUrl = URL("$HANGAR_API_URL/$version")
-            val versionConnection = versionUrl.openConnection() as HttpURLConnection
-            versionConnection.requestMethod = "GET"
-            versionConnection.setRequestProperty("User-Agent", USER_AGENT)
-            versionConnection.setRequestProperty("Accept", "application/json")
-
-            val versionInfo = BufferedReader(InputStreamReader(versionConnection.inputStream)).use { reader ->
-                gson.fromJson(reader, VersionInfo::class.java)!!
+                future.complete(versionInfo)
+            } catch (exception: Exception) {
+                // Without this, an HTTP error kept the future pending forever and
+                // the update check silently stopped.
+                future.completeExceptionally(exception)
             }
-
-            future.complete(versionInfo)
         }
 
         return future
     }
 
+    private fun request(urlString: String, accept: String): BufferedReader {
+        val connection = URL(urlString).openConnection() as HttpURLConnection
+        connection.requestMethod = "GET"
+        connection.connectTimeout = TIMEOUT_MILLIS
+        connection.readTimeout = TIMEOUT_MILLIS
+        connection.setRequestProperty("User-Agent", USER_AGENT)
+        connection.setRequestProperty("Accept", accept)
+
+        val responseCode = connection.responseCode
+        if (responseCode !in 200..299) {
+            connection.disconnect()
+            throw IOException("Hangar request to $urlString failed with HTTP $responseCode")
+        }
+
+        return BufferedReader(InputStreamReader(connection.inputStream))
+    }
+
     private const val HANGAR_API_URL = "https://hangar.papermc.io/api/v1/projects/modularvanish/versions"
     private const val USER_AGENT: String = "Mozilla/5.0"
+    private const val TIMEOUT_MILLIS = 5000
 }
 
 data class VersionInfo(

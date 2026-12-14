@@ -38,6 +38,11 @@ abstract class Publisher<M : ConnectionMeta, P : Any, R : Any>(
 
         if (!registered()) {
             logger.warning("A payload has published without being registered but the publisher is not registered: $messageMeta")
+            // Completing with an error keeps the contract honest: a caller that
+            // awaits the deferred must not hang forever.
+            deferred.completeExceptionally(
+                IllegalStateException("Publisher ${messageMeta.id()} is not registered"),
+            )
             return deferred
         }
 

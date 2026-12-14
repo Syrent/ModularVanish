@@ -36,6 +36,14 @@ object EmptyFeatureDiscoveryStrategy : FeatureDiscoveryStrategy {
     override fun discover(platform: Platform): Collection<Class<out Feature>> = emptyList()
 }
 
+/**
+ * Discovery strategy that scans the platform's feature packages for [RegisteredFeature] classes.
+ *
+ * The bundled platforms register their features explicitly through
+ * [EmptyFeatureDiscoveryStrategy] and [RegisteredFeatureHandler.registerFeatureClass]. Third-party
+ * plugins that add their own feature classes therefore have to register them the same way; this
+ * strategy only discovers classes in the platform's own scan packages.
+ */
 object DefaultFeatureDiscoveryStrategy : FeatureDiscoveryStrategy {
     override fun discover(platform: Platform): Collection<Class<out Feature>> {
         val discovered = linkedSetOf<Class<out Feature>>()

@@ -15,7 +15,9 @@ val slug = findProperty("slug") as String
 description = findProperty("description") as String
 
 val versionString: String = findProperty("version")!! as String
-val commitVersion = "$versionString-build.${System.getenv("GITHUB_RUN_NUMBER") ?: "dev"}-${System.getenv("GITHUB_SHA")?.substring(0, 7) ?: "local"}"
+val releaseVersion = (findProperty("releaseVersion") as String?)?.takeIf { it.isNotBlank() }
+val commitVersion = releaseVersion
+    ?: "$versionString-build.${System.getenv("GITHUB_RUN_NUMBER") ?: "dev"}-${System.getenv("GITHUB_SHA")?.substring(0, 7) ?: "local"}"
 version = commitVersion
 
 // FastStats reads the token from META-INF/faststats/<id>.token. Keep it out of the

@@ -74,8 +74,9 @@ jobs:
         uses: ./.github/actions/gradle-build
         env:
           FASTSTATS_TOKEN: ${{ secrets.FASTSTATS_TOKEN }}
+          RELEASE_VERSION: ${{ needs.prepare.outputs.version }}
         with:
-          gradle-command: ./gradlew --no-daemon test :modularvanish-paper:shadowJar :modularvanish-proxy:modularvanish-proxy-velocity:shadowJar
+          gradle-command: ./gradlew --no-daemon -PreleaseVersion=${RELEASE_VERSION} test :modularvanish-paper:shadowJar :modularvanish-proxy:modularvanish-proxy-velocity:shadowJar
 
       - name: Create output directory
         shell: bash

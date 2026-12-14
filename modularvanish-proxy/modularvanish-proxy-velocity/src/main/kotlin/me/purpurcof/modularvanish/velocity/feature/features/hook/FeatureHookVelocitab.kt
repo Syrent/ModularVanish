@@ -33,7 +33,7 @@ import me.purpurcof.modularvanish.api.feature.RegisteredFeature
 import me.purpurcof.modularvanish.internal.velocity.VelocityRuntime
 import me.purpurcof.modularvanish.internal.velocity.registerListener
 import me.purpurcof.modularvanish.velocity.api.ModularVanishVelocityAPI.Companion.cachedVanishUser
-import me.purpurcof.modularvanish.velocity.api.ModularVanishVelocityAPI.Companion.getCachedOrCreateVanishUser
+import me.purpurcof.modularvanish.velocity.api.VelocityVanishUser
 import me.purpurcof.modularvanish.velocity.api.VelocityVanishUser.Companion.velocityAdapt
 import me.purpurcof.modularvanish.velocity.event.VelocityUserUnVanishEvent
 import me.purpurcof.modularvanish.velocity.event.VelocityUserVanishEvent
@@ -73,17 +73,14 @@ private class VelocitabImpl(val feature: FeatureHookVelocitab) : VanishIntegrati
     }
 
     override fun canSee(name: String, otherName: String): Boolean {
+        if (name == otherName) return true
         val player = VelocityRuntime.getPlayer(name) ?: return true
         val otherPlayer = VelocityRuntime.getPlayer(otherName) ?: return true
-        val user = player.getCachedOrCreateVanishUser()
-        val otherUser = otherPlayer.getCachedOrCreateVanishUser()
-        return if (user.isVanished && otherUser.isVanished && user.vanishLevel >= otherUser.vanishLevel) {
-            true
-        } else if (otherUser.isVanished) {
-            false
-        } else {
-            true
-        }
+        // Delegate to the shared visibility policy so Velocitab agrees with TAB.
+        val otherUser = VanishAPI.get().getCacheService().getVanishUsers()[otherPlayer.uniqueId] ?: return true
+        val user = VanishAPI.get().getCacheService().getVanishUsers()[player.uniqueId]
+            ?: VelocityVanishUser(player.uniqueId, player.username)
+        return VanishAPI.get().canSee(user, otherUser)
     }
 
     override fun isVanished(name: String): Boolean = VelocityRuntime.getPlayer(name)?.let { VanishAPI.get().getCacheService().getVanishUsers().values.find { it.username == name } }?.isVanished == true

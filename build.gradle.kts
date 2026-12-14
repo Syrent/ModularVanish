@@ -154,6 +154,13 @@ allprojects {
 
     tasks {
         processResources {
+            // `expand` values are not tracked by Gradle, so without these inputs a
+            // version bump alone leaves a stale plugin descriptor behind.
+            inputs.property("version", commitVersion)
+            inputs.property("slug", slug)
+            inputs.property("name", rootProject.name)
+            inputs.property("description", rootProject.description.toString())
+
             filesMatching(listOf("**plugin.yml", "**plugin.json")) {
                 expand(
                     "version" to commitVersion,

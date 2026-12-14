@@ -196,7 +196,11 @@ class ModularVanishProxyCommandVelocity : VelocityCommand(Settings.get().command
         val user = targetPlayer.getVanishUser() ?: targetPlayer.generateVanishUser()
 
         if (!user.hasPermission(Permissions.VANISH)) {
-            user.sendMessage(language.general.dontHavePermission, Placeholder.unparsed("permission", Permissions.VANISH.permission()))
+            // The sender asked for the action, so the refusal belongs in their chat.
+            sender.sendComponent(language.general.dontHavePermission.component())
+            if (sender !== targetPlayer) {
+                user.sendMessage(language.general.dontHavePermission, Placeholder.unparsed("permission", Permissions.VANISH.permission()))
+            }
             return
         }
 

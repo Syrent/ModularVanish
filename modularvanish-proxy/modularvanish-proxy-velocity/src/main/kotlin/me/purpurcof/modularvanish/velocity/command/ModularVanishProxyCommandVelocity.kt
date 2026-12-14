@@ -211,13 +211,24 @@ class ModularVanishProxyCommandVelocity : VelocityCommand(Settings.get().command
         sender.sendComponent(
             language.vanish.vanishToggle.component(
                 Placeholder.unparsed("player", targetPlayer.username),
-                Placeholder.parsed("state", user.stateText(!user.isVanished)),
+                // Read the state after the action; inverting the old value showed
+                // the opposite result.
+                Placeholder.parsed("state", user.stateText()),
             ),
         )
     }
 
-    private fun playerArgument(name: String): StringArgument = StringArgument(name).suggest {
-        plugin.server.allPlayers.map { player -> player.username }
+    private fun playerArgument(name: String): StringArgument = StringArgument(name).suggest { info ->
+        val cache = VanishAPI.get().getCacheService()
+        val viewer = (info.sender() as? Player)?.let { player -> cache.getVanishUsers()[player.uniqueId] }
+        plugin.server.allPlayers
+            // CommandAPI suggestions bypass FeaturePreventTabComplete, so vanished
+            // players must be filtered here as well.
+            .filter { player ->
+                val target = cache.getVanishUsers()[player.uniqueId] ?: return@filter true
+                VanishAPI.get().canSee(viewer, target)
+            }
+            .map { player -> player.username }
     }
 
     private fun commandPermission(vararg nodes: String): String {

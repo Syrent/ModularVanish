@@ -29,6 +29,7 @@ import kotlinx.serialization.Transient
 import me.purpurcof.modularvanish.api.VanishAPI
 import me.purpurcof.modularvanish.api.feature.Configurable
 import me.purpurcof.modularvanish.api.feature.RegisteredFeature
+import me.purpurcof.modularvanish.internal.velocity.server
 import me.purpurcof.modularvanish.velocity.feature.ListenedFeature
 import kotlin.jvm.optionals.getOrNull
 
@@ -55,7 +56,10 @@ class FeatureUpdatePing(
         }
         val vanishedOnlineNames = vanishedOnlineUsers.map { it.username }.toSet()
         val nonVanishedPlayersCount = if (servers.isEmpty()) {
-            (pingPlayers.online - vanishedOnlineUsers.size).coerceAtLeast(0)
+            // pingPlayers.online only counts players on this proxy, while
+            // vanishedOnlineUsers spans the whole network. Count local players
+            // instead of subtracting vanished players from other proxies.
+            server.allPlayers.count { it.username !in vanishedOnlineNames }
         } else {
             VanishAPI.get().getCacheService().getUsers().getOnline().count { user ->
                 user.serverId in servers && user.username !in vanishedOnlineNames
